@@ -1,0 +1,43 @@
+<%
+  const rt = '/beneficiaries/' + b._id;
+  const hasPhoto = !!(b.photo && b.photoConsent);
+%>
+<div class="panel mb-4" id="photo">
+  <h5 class="mb-3"><%= t('photo.student_title') %></h5>
+
+  <%- include('photo-flash') %>
+
+  <div class="d-flex flex-wrap align-items-center gap-4">
+    <div class="profile-avatar" style="width: 110px; height: 110px; font-size: 64px; animation: none;"><%- av(b, 'profile') %></div>
+    <div class="flex-grow-1" style="min-width: 260px;">
+      <% if (!hasPhoto) { %><p class="text-muted mb-2"><%= t('photo.student_none') %></p><% } %>
+      <p class="small mb-2">🔒 <%= t('photo.student_hint', { lists: t(settings.showPhotosInLists ? 'photo.lists_on' : 'photo.lists_off') }) %></p>
+
+      <form method="POST" action="/photos/upload" enctype="multipart/form-data" class="row g-2 align-items-end">
+        <input type="hidden" name="returnTo" value="<%= rt %>#photo">
+        <input type="hidden" name="kind" value="student">
+        <input type="hidden" name="beneficiary" value="<%= b._id %>">
+        <div class="col-md-6">
+          <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" class="form-control" required>
+        </div>
+        <div class="col-md-6 d-grid d-md-block">
+          <button class="btn btn-kid"><%= t('photo.student_btn') %></button>
+        </div>
+        <div class="col-12">
+          <div class="form-check">
+            <input class="form-check-input" type="checkbox" name="consent" id="stuConsent" required>
+            <label class="form-check-label" for="stuConsent"><%= t('photo.student_consent') %></label>
+          </div>
+          <small class="text-muted"><%= t('photo.f_files_hint') %></small>
+        </div>
+      </form>
+
+      <% if (hasPhoto) { %>
+        <form method="POST" action="/photos/<%= b.photo %>/delete" class="mt-2" onsubmit="return confirm(<%- JSON.stringify(t('photo.student_remove_confirm')) %>)">
+          <input type="hidden" name="returnTo" value="<%= rt %>#photo">
+          <button class="btn btn-sm btn-outline-danger rounded-pill"><%= t('photo.student_remove') %></button>
+        </form>
+      <% } %>
+    </div>
+  </div>
+</div>

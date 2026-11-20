@@ -1,0 +1,75 @@
+<%- include('partials/header', { title }) %>
+<%
+  const gl = (g) => (g === 'Kinder' ? t('common.kinder') : t('common.grade', { n: g }));
+%>
+
+<div class="welcome">
+  <span class="wave">🏫</span>
+  <div>
+    <h3><%= t('sec.title') %></h3>
+    <div><%= t('sec.subtitle') %></div>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert-warning rounded-4"><%= error %></div>
+<% } %>
+
+<div class="panel mb-4">
+  <h5 class="mb-3"><%= t('sec.add') %></h5>
+  <form method="POST" action="/sections" class="row g-3">
+    <div class="col-md-3">
+      <select name="grade" class="form-select" required>
+        <option value=""><%= t('sec.grade') %></option>
+        <% ['Kinder','1','2','3','4','5','6'].forEach(g => { %>
+          <option value="<%= g %>"><%= gl(g) %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <input name="name" class="form-control" placeholder="<%= t('sec.name_ph') %>" required>
+    </div>
+    <div class="col-md-4">
+      <input name="adviser" class="form-control" placeholder="<%= t('sec.adviser_ph') %>" required>
+    </div>
+    <div class="col-md-2">
+      <button class="btn btn-kid w-100"><%= t('common.save_btn') %></button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <h5 class="mb-3"><%= t('sec.list', { n: list.length }) %></h5>
+
+  <% if (list.length === 0) { %>
+    <div class="empty text-center py-5">
+      <div class="empty-emoji">🦉</div>
+      <p class="mb-0"><%= t('sec.empty') %></p>
+    </div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table kid-table align-middle">
+        <thead>
+          <tr><th></th><th><%= t('sec.grade') %></th><th><%= t('sec.th_section') %></th><th><%= t('sec.th_adviser') %></th><th></th></tr>
+        </thead>
+        <tbody>
+          <% list.forEach((s, i) => { %>
+            <tr style="animation-delay: <%= i * 0.05 %>s">
+              <td class="fs-3">👩‍🏫</td>
+              <td><%= gl(s.grade) %></td>
+              <td><strong><%= s.name %></strong></td>
+              <td><%= s.adviser %></td>
+              <td>
+                <form method="POST" action="/sections/<%= s._id %>/delete" onsubmit="return confirm(<%- JSON.stringify(t('sec.confirm_delete')) %>)">
+                  <button class="btn btn-sm btn-outline-danger rounded-pill">🗑️</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,6 @@
+<% if (photoFlash.ok) { %>
+  <div class="alert alert-success rounded-4"><%= photoFlash.ok === 'del' ? t('photo.ok_deleted') : t('photo.ok_uploaded') %></div>
+<% } %>
+<% if (photoFlash.error) { %>
+  <div class="alert alert-warning rounded-4"><%= photoFlash.error %></div>
+<% } %>

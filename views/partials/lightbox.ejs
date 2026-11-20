@@ -1,0 +1,54 @@
+<div id="lb" class="lb" hidden>
+  <button type="button" class="lb-close" aria-label="Close">✖</button>
+  <button type="button" class="lb-nav lb-prev" aria-label="Previous">‹</button>
+  <figure class="lb-fig">
+    <img id="lbImg" alt="">
+    <figcaption id="lbCap"></figcaption>
+  </figure>
+  <button type="button" class="lb-nav lb-next" aria-label="Next">›</button>
+  <a id="lbDl" class="btn btn-kid lb-dl" href="#"><%= t('photo.download') %></a>
+</div>
+
+<script>
+  (function () {
+    const lb = document.getElementById('lb');
+    const img = document.getElementById('lbImg');
+    const cap = document.getElementById('lbCap');
+    const dl = document.getElementById('lbDl');
+    let items = [];
+    let idx = 0;
+
+    function show(i) {
+      idx = (i + items.length) % items.length;
+      const el = items[idx];
+      img.src = el.dataset.full;
+      cap.textContent = el.dataset.caption || '';
+      dl.href = el.dataset.dl || el.dataset.full;
+      lb.hidden = false;
+      document.body.style.overflow = 'hidden';
+    }
+    function hide() {
+      lb.hidden = true;
+      img.removeAttribute('src');
+      document.body.style.overflow = '';
+    }
+
+    document.addEventListener('click', (e) => {
+      const el = e.target.closest('[data-lb]');
+      if (el) {
+        items = Array.from(document.querySelectorAll('[data-lb]'));
+        return show(items.indexOf(el));
+      }
+      if (e.target === lb || e.target.closest('.lb-close')) return hide();
+      if (e.target.closest('.lb-prev')) return show(idx - 1);
+      if (e.target.closest('.lb-next')) return show(idx + 1);
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (lb.hidden) return;
+      if (e.key === 'Escape') hide();
+      if (e.key === 'ArrowLeft') show(idx - 1);
+      if (e.key === 'ArrowRight') show(idx + 1);
+    });
+  })();
+</script>

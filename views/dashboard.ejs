@@ -1,0 +1,266 @@
+<%- include('partials/header', { title }) %>
+<%
+  const gl = (g) => (g === 'Kinder' ? t('common.kinder') : t('common.grade', { n: g }));
+  const q2 = (extra) => '/beneficiaries?' + (grade ? 'grade=' + encodeURIComponent(grade) + '&' : '') + extra;
+  const who = settings.coordinatorName || t('dash.teacher');
+  const schoolLine = [settings.schoolName, settings.schoolYear ? t('common.sy', { y: settings.schoolYear }) : ''].filter(Boolean).join(' • ');
+  const nutriData = nutrition.map((x) => ({ label: t('status.' + x.label), count: x.count, color: x.color }));
+  const groupData = groups.map((x) => ({ label: grade ? x.key : gl(x.key), count: x.count }));
+  const share = (n) => (progress.tracked ? Math.round((n / progress.tracked) * 100) : 0);
+  const lowOut = stock.low + stock.out;
+  const ALERT = {
+    expired:  { chip: 'exp-expired', label: 'dash.inv_expired',  detail: 'dash.inv_d_expired' },
+    out:      { chip: 'exp-urgent',  label: 'dash.inv_out',      detail: 'dash.inv_d_out' },
+    expiring: { chip: 'exp-soon',    label: 'dash.inv_expiring', detail: 'dash.inv_d_expiring' },
+    low:      { chip: 'exp-soon',    label: 'dash.inv_low',      detail: 'dash.inv_d_low' },
+  };
+%>
+
+<div class="welcome">
+  <span class="wave">👋</span>
+  <div class="flex-grow-1">
+    <h3><%= t(greetKey) %>, <%= who %>!</h3>
+    <div>📅 <%= dateText %></div>
+    <% if (schoolLine) { %><div class="small text-muted">🏫 <%= schoolLine %></div><% } %>
+  </div>
+  <a href="/beneficiaries/new" class="btn btn-kid"><%= t('dash.add_child') %></a>
+</div>
+
+<div class="scope-bar mb-3">
+  <span class="scope-chip">📍 <%= t('dash.scope') %>: <strong><%= grade ? gl(grade) : t('dash.all_school') %></strong></span>
+  <form method="GET" action="/" class="d-inline">
+    <select name="grade" class="form-select form-select-sm scope-select" onchange="this.form.submit()">
+      <option value=""><%= t('dash.all_school') %></option>
+      <% ['Kinder','1','2','3','4','5','6'].forEach(g => { %>
+        <option value="<%= g %>" <%= grade === g ? 'selected' : '' %>><%= gl(g) %></option>
+      <% }) %>
+    </select>
+  </form>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-md-6 col-xl-3">
+    <a href="<%= q2('status=Active') %>" class="card-link">
+      <div class="stat-card bg-sky">
+        <span class="emoji">🧒</span>
+        <small><%= t('dash.card_active') %></small>
+        <h2><%= totalActive %></h2>
+        <div class="stat-sub"><%= attentionCount > 0 ? '🚩 ' + attentionCount + ' • ' + t('dash.att_title') : '✅' %></div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <a href="/attendance" class="card-link">
+      <div class="stat-card bg-grass">
+        <span class="emoji">🍱</span>
+        <small><%= t('dash.card_fed') %></small>
+        <% if (fed.state === 'ok') { %>
+          <h2><%= fed.present %></h2>
+          <div class="stat-sub"><%= t('dash.fed_sub', { pct: fed.pct, recorded: fed.recorded, total: fed.total }) %></div>
+        <% } else { %>
+          <h2>—</h2>
+          <div class="stat-sub">
+            <%= fed.state === 'pending' ? t('dash.fed_pending') : fed.state === 'noday' ? t('dash.fed_noday') : t('dash.fed_nocycle') %>
+          </div>
+        <% } %>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <a href="/inventory" class="card-link">
+      <div class="stat-card bg-orange">
+        <span class="emoji">🥫</span>
+        <small><%= t('dash.card_low') %></small>
+        <h2><%= lowOut %></h2>
+        <div class="stat-sub"><%= stock.out > 0 ? t('dash.out_n', { n: stock.out }) : t('dash.all_ok') %></div>
+      </div>
+    </a>
+  </div>
+
+  <div class="col-md-6 col-xl-3">
+    <a href="/inventory?status=expiring" class="card-link">
+      <div class="stat-card bg-grape">
+        <span class="emoji">⏰</span>
+        <small><%= t('dash.card_expiring') %></small>
+        <h2><%= stock.expiring %></h2>
+        <div class="stat-sub"><%= stock.expired > 0 ? t('dash.expired_n', { n: stock.expired }) : t('dash.no_alert') %></div>
+      </div>
+    </a>
+  </div>
+</div>
+
+<div class="panel mb-4">
+  <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+    <h5 class="mb-0">🗓️ <%= t('nav.cycle') %></h5>
+    <% if (cycleInfo) { %><span class="small text-muted"><%= cycleInfo.name %></span><% } %>
+  </div>
+  <% if (!cycleInfo) { %>
+    <p class="mb-0 text-muted"><%= t('dash.cycle_none') %> <a href="/cycles"><%= t('dash.cycle_create') %></a></p>
+  <% } else { %>
+    <div class="progress kid-progress mb-2">
+      <div class="progress-bar" style="width: <%= cycleInfo.pct %>%"><%= cycleInfo.pct %>%</div>
+    </div>
+    <div>
+      <% if (cycleInfo.state === 'notstarted') { %>
+        ⏳ <%= t('dash.cycle_notstarted') %>
+      <% } else if (cycleInfo.state === 'ended') { %>
+        🏁 <%= t('dash.cycle_ended') %>
+      <% } else { %>
+        <strong><%= t('dash.cycle_day', { n: cycleInfo.elapsed, total: cycleInfo.total }) %></strong> • <%= t('dash.cycle_left', { n: cycleInfo.left }) %>
+      <% } %>
+    </div>
+  <% } %>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-5">
+    <div class="panel h-100">
+      <h5 class="mb-3">🥗 <%= t('dash.nutri_title') %></h5>
+      <% if (nutriData.length === 0) { %>
+        <div class="empty text-center py-5"><div class="empty-emoji">🦉</div><p class="mb-0"><%= t('dash.no_data') %></p></div>
+      <% } else { %>
+        <div style="height: 300px;"><canvas id="nutriChart"></canvas></div>
+      <% } %>
+    </div>
+  </div>
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <h5 class="mb-3">📊 <%= grade ? t('dash.group_section') : t('dash.group_grade') %></h5>
+      <% if (groupData.length === 0) { %>
+        <div class="empty text-center py-5"><div class="empty-emoji">🦉</div><p class="mb-0"><%= t('dash.no_data') %></p></div>
+      <% } else { %>
+        <div style="height: 300px;"><canvas id="groupChart"></canvas></div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-7">
+    <div class="panel h-100">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="mb-0">🚩 <%= t('dash.att_title') %></h5>
+        <% if (attentionCount > 5) { %>
+          <a href="<%= q2('group=attention') %>" class="small"><%= t('common.view_all', { n: attentionCount }) %></a>
+        <% } %>
+      </div>
+      <% if (attentionList.length === 0) { %>
+        <div class="empty text-center py-4"><div class="empty-emoji">🎉</div><p class="mb-0"><%= t('dash.att_none') %></p></div>
+      <% } else { %>
+        <% attentionList.forEach((x) => { %>
+          <a href="/beneficiaries/<%= x.b._id %>" class="dash-item">
+            <span class="fs-2"><%= x.b.avatar || '🐻' %></span>
+            <div class="flex-grow-1">
+              <strong><%= x.b.lastName %></strong>, <%= x.b.firstName %>
+              <div class="small text-muted"><%= x.b.section ? gl(x.b.section.grade) + ' - ' + x.b.section.name : '—' %></div>
+              <div><% x.reasons.forEach((r) => { %><span class="reason-chip"><%= t(r) %></span><% }) %></div>
+            </div>
+            <span class="arrow">›</span>
+          </a>
+        <% }) %>
+      <% } %>
+    </div>
+  </div>
+
+  <div class="col-lg-5">
+    <div class="panel h-100">
+      <h5 class="mb-1">📈 <%= t('dash.prog_title') %></h5>
+      <small class="text-muted d-block mb-3"><%= t('dash.prog_sub') %></small>
+
+      <% if (progress.tracked === 0) { %>
+        <div class="empty text-center py-4"><div class="empty-emoji">📏</div><p class="mb-0"><%= t('dash.prog_empty') %></p></div>
+      <% } else { %>
+        <div class="row g-2 text-center mb-3">
+          <div class="col-4"><div class="prog-tile prog-better"><div class="prog-emoji">⬆️</div><h4><%= progress.improved %></h4><small><%= t('dash.prog_improved') %></small></div></div>
+          <div class="col-4"><div class="prog-tile prog-same"><div class="prog-emoji">➡️</div><h4><%= progress.same %></h4><small><%= t('dash.prog_same') %></small></div></div>
+          <div class="col-4"><div class="prog-tile prog-worse"><div class="prog-emoji">⬇️</div><h4><%= progress.declined %></h4><small><%= t('dash.prog_declined') %></small></div></div>
+        </div>
+        <div class="prog-bar">
+          <div class="seg seg-better" style="width: <%= share(progress.improved) %>%"></div>
+          <div class="seg seg-same" style="width: <%= share(progress.same) %>%"></div>
+          <div class="seg seg-worse" style="width: <%= share(progress.declined) %>%"></div>
+        </div>
+        <div class="small mt-2"><%= t('dash.prog_text', { pct: share(progress.improved), n: progress.tracked }) %></div>
+      <% } %>
+      <div class="mt-3 small text-muted">⏳ <%= t('dash.prog_nofollow', { n: progress.noFollowUp }) %></div>
+    </div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h5 class="mb-0">🥕 <%= t('dash.inv_title') %></h5>
+    <a href="/inventory" class="small"><%= t('dash.inv_open') %></a>
+  </div>
+  <% if (stock.alerts.length === 0) { %>
+    <div class="empty text-center py-4"><div class="empty-emoji">✅</div><p class="mb-0"><%= t('dash.inv_ok') %></p></div>
+  <% } else { %>
+    <% stock.alerts.forEach((a) => { %>
+      <% const A = ALERT[a.type]; %>
+      <a href="/inventory/<%= a.item._id %>" class="dash-item">
+        <span class="fs-2"><%= CAT_EMOJI[a.item.category] %></span>
+        <div class="flex-grow-1">
+          <strong><%= a.item.name %></strong>
+          <div class="small text-muted"><%= t(A.detail, { n: a.n, unit: a.item.unit, d: a.days, r: a.item.reorderLevel }) %></div>
+        </div>
+        <span class="exp-chip <%= A.chip %>"><%= t(A.label) %></span>
+      </a>
+    <% }) %>
+  <% } %>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  Chart.defaults.font.family = 'Fredoka, sans-serif';
+  Chart.defaults.color = '#3a3a5c';
+  if (<%- JSON.stringify(fx) %> === 'off') Chart.defaults.animation = false;
+
+  const nutri = <%- JSON.stringify(nutriData) %>;
+  if (nutri.length) {
+    new Chart(document.getElementById('nutriChart'), {
+      type: 'doughnut',
+      data: {
+        labels: nutri.map((x) => x.label),
+        datasets: [{
+          data: nutri.map((x) => x.count),
+          backgroundColor: nutri.map((x) => x.color),
+          borderColor: '#fff',
+          borderWidth: 4,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '60%',
+        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true, padding: 16 } } },
+      },
+    });
+  }
+
+  const groups = <%- JSON.stringify(groupData) %>;
+  const barColors = <%- JSON.stringify(barColors) %>;
+  if (groups.length) {
+    new Chart(document.getElementById('groupChart'), {
+      type: 'bar',
+      data: {
+        labels: groups.map((x) => x.label),
+        datasets: [{
+          data: groups.map((x) => x.count),
+          backgroundColor: groups.map((_, i) => barColors[i % barColors.length]),
+          borderRadius: 14,
+          borderSkipped: false,
+        }],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { y: { beginAtZero: true, ticks: { precision: 0 } } },
+      },
+    });
+  }
+</script>
+
+<%- include('partials/footer') %>

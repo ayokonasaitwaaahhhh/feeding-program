@@ -1,0 +1,228 @@
+<%- include('partials/header', { title }) %>
+<%
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const gl = (g) => (g === 'Kinder' ? t('common.kinder') : t('common.grade', { n: g }));
+  const fmt = (d) => new Date(d).toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric' });
+  const sign = (n) => (n > 0 ? '+' + n : String(n));
+  const slug = (s) => s.toLowerCase().replace(/ /g, '-');
+  const today = new Date().toISOString().slice(0, 10);
+%>
+
+<div class="mb-3">
+  <a href="/beneficiaries" class="btn btn-outline-secondary rounded-pill btn-sm"><%= t('ben.back') %></a>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert-warning rounded-4"><%= error %></div>
+<% } %>
+
+<% if (reasons.length) { %>
+  <div class="alert alert-danger rounded-4">
+    🚩 <strong><%= t('ben.attention_banner') %></strong> <%= reasons.map((r) => t(r)).join(' • ') %>
+  </div>
+<% } %>
+
+<div class="panel mb-4">
+  <div class="d-flex flex-wrap align-items-center gap-4">
+    <div class="profile-avatar"><%= b.avatar || '🐻' %></div>
+    <div class="flex-grow-1">
+      <h3 class="mb-1"><%= b.firstName %> <%= b.lastName %></h3>
+      <div class="mb-2">
+        <span class="pill pill-<%= slug(b.nutritionalStatus) %>"><%= t('status.' + b.nutritionalStatus) %></span>
+        <span class="pill pill-<%= b.status.toLowerCase() %>"><%= t('bstatus.' + b.status) %></span>
+        <% if (b.allergies) { %><span class="allergy">⚠️ <%= b.allergies %></span><% } %>
+      </div>
+      <div class="row g-2 small">
+        <div class="col-md-4">🎂 <%= fmt(b.birthdate) %> (<%= age !== null ? t('ben.yrs', { n: age }) : '-' %>)</div>
+        <div class="col-md-4">🚻 <%= t('sex.' + b.sex) %></div>
+        <div class="col-md-4">🪪 <%= t('ben.lrn', { v: b.lrn || '-' }) %></div>
+        <div class="col-md-4">🏫 <%= b.section ? gl(b.section.grade) + ' - ' + b.section.name : '—' %></div>
+        <div class="col-md-4">👩‍🏫 <%= b.section ? b.section.adviser : '—' %></div>
+        <div class="col-md-4">📏 <%= b.weightKg ? b.weightKg + ' kg' : '-' %> / <%= b.heightCm ? b.heightCm + ' cm' : '-' %> (<%= t('ben.bmi', { v: b.bmi || '-' }) %>)</div>
+        <div class="col-md-4">👪 <%= b.guardianName || '-' %></div>
+        <div class="col-md-4">📞 <%= b.guardianContact || '-' %></div>
+        <div class="col-md-4">📝 <%= b.notes || '-' %></div>
+      </div>
+    </div>
+    <a href="/beneficiaries/<%= b._id %>/edit" class="btn btn-kid"><%= t('ben.edit') %></a>
+  </div>
+</div>
+
+<div class="panel mb-4">
+  <h5 class="mb-3"><%= t('ben.cmp_title') %></h5>
+  <% if (!compare) { %>
+    <div class="empty text-center py-4">
+      <div class="empty-emoji">📏</div>
+      <p class="mb-0"><%= t('ben.cmp_empty') %></p>
+    </div>
+  <% } else { %>
+    <div class="row g-3 align-items-stretch">
+      <div class="col-md-4">
+        <div class="compare-card">
+          <small><%= t('ben.cmp_before', { d: fmt(compare.first.date) }) %></small>
+          <div class="big"><%= compare.first.weightKg %> kg</div>
+          <div><%= compare.first.heightCm %> cm • <%= t('ben.bmi', { v: compare.first.bmi }) %></div>
+          <span class="pill pill-<%= slug(compare.first.status) %> mt-2"><%= t('status.' + compare.first.status) %></span>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="compare-card trend-<%= compare.trend || 'same' %>">
+          <% if (compare.trend === 'better') { %>
+            <div class="trend-emoji">⬆️🎉</div><strong><%= t('ben.cmp_better') %></strong>
+          <% } else if (compare.trend === 'worse') { %>
+            <div class="trend-emoji">⬇️😟</div><strong><%= t('ben.cmp_worse') %></strong>
+          <% } else { %>
+            <div class="trend-emoji">➡️</div><strong><%= t('ben.cmp_same') %></strong>
+          <% } %>
+          <div class="mt-2 small">
+            <%= t('ben.cmp_weight') %>: <strong><%= sign(compare.weightDiff) %> kg</strong><br>
+            <%= t('ben.cmp_height') %>: <strong><%= sign(compare.heightDiff) %> cm</strong><br>
+            <% if (compare.bmiDiff !== null) { %>BMI: <strong><%= sign(compare.bmiDiff) %></strong><% } %>
+          </div>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="compare-card">
+          <small><%= t('ben.cmp_now', { d: fmt(compare.last.date) }) %></small>
+          <div class="big"><%= compare.last.weightKg %> kg</div>
+          <div><%= compare.last.heightCm %> cm • <%= t('ben.bmi', { v: compare.last.bmi }) %></div>
+          <span class="pill pill-<%= slug(compare.last.status) %> mt-2"><%= t('status.' + compare.last.status) %></span>
+        </div>
+      </div>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/student-photo') %>
+
+<%- include('partials/tracking') %>
+
+<%- include('partials/attendance-panel') %>
+
+<div class="panel mb-4">
+  <h5 class="mb-3"><%= t('ben.hist_title') %></h5>
+  <% if (history.length < 2) { %>
+    <div class="empty text-center py-4">
+      <div class="empty-emoji">📊</div>
+      <p class="mb-0"><%= t('ben.hist_empty') %></p>
+    </div>
+  <% } else { %>
+    <div style="height: 320px;"><canvas id="growthChart"></canvas></div>
+  <% } %>
+</div>
+
+<div class="panel mb-4">
+  <h5 class="mb-3"><%= t('ben.w_title') %></h5>
+  <form method="POST" action="/beneficiaries/<%= b._id %>/weigh-in" class="row g-3">
+    <div class="col-md-3">
+      <label class="form-label"><%= t('ben.w_date') %></label>
+      <input type="date" name="date" value="<%= today %>" max="<%= today %>" class="form-control" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label"><%= t('ben.w_weight') %></label>
+      <input type="number" step="0.1" min="0" name="weightKg" class="form-control" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label"><%= t('ben.w_height') %></label>
+      <input type="number" step="0.1" min="0" name="heightCm" class="form-control" required>
+    </div>
+    <div class="col-md-3">
+      <label class="form-label"><%= t('ben.w_kind') %></label>
+      <select name="kind" class="form-select">
+        <% ['Follow-up', 'Endline', 'Regular'].forEach(k => { %>
+          <option value="<%= k %>"><%= t('kind.' + k) %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <button class="btn btn-kid w-100"><%= t('common.save_btn') %></button>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <h5 class="mb-3"><%= t('ben.m_title', { n: history.length }) %></h5>
+  <% if (history.length === 0) { %>
+    <p class="mb-0 text-muted"><%= t('ben.m_none') %></p>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table kid-table align-middle">
+        <thead>
+          <tr>
+            <th><%= t('ben.m_th_date') %></th><th><%= t('ben.m_th_kind') %></th><th><%= t('ben.w_weight') %></th>
+            <th><%= t('ben.w_height') %></th><th>BMI</th><th><%= t('ben.th_status') %></th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% history.slice().reverse().forEach((m) => { %>
+            <tr>
+              <td><%= fmt(m.date) %></td>
+              <td><%= t('kind.' + m.kind) %></td>
+              <td><%= m.weightKg %> kg</td>
+              <td><%= m.heightCm %> cm</td>
+              <td><%= m.bmi %></td>
+              <td><span class="pill pill-<%= slug(m.status) %>"><%= t('status.' + m.status) %></span></td>
+              <td>
+                <form method="POST" action="/beneficiaries/<%= b._id %>/measurements/<%= m._id %>/delete" onsubmit="return confirm(<%- JSON.stringify(t('ben.m_confirm')) %>)">
+                  <button class="btn btn-sm btn-outline-danger rounded-pill">🗑️</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<% if (history.length >= 2) { %>
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const labels = <%- JSON.stringify(history.map((m) => fmt(m.date))) %>;
+  const weights = <%- JSON.stringify(history.map((m) => m.weightKg)) %>;
+  const bmis = <%- JSON.stringify(history.map((m) => m.bmi)) %>;
+  if (<%- JSON.stringify(fx) %> === 'off') Chart.defaults.animation = false;
+
+  new Chart(document.getElementById('growthChart'), {
+    type: 'line',
+    data: {
+      labels,
+      datasets: [
+        {
+          label: <%- JSON.stringify(t('ben.chart_weight')) %>,
+          data: weights,
+          borderColor: '#3fb36a',
+          backgroundColor: 'rgba(63, 179, 106, .2)',
+          tension: 0.35,
+          borderWidth: 4,
+          pointRadius: 6,
+          pointBackgroundColor: '#ffd23f',
+          yAxisID: 'y',
+        },
+        {
+          label: 'BMI',
+          data: bmis,
+          borderColor: '#9b7ede',
+          backgroundColor: 'rgba(155, 126, 222, .2)',
+          tension: 0.35,
+          borderWidth: 4,
+          pointRadius: 6,
+          pointBackgroundColor: '#ff9f43',
+          yAxisID: 'y1',
+        },
+      ],
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
+      scales: {
+        y: { position: 'left', title: { display: true, text: 'kg' } },
+        y1: { position: 'right', title: { display: true, text: 'BMI' }, grid: { drawOnChartArea: false } },
+      },
+    },
+  });
+</script>
+<% } %>
+
+<%- include('partials/footer') %>

@@ -1,0 +1,115 @@
+<%- include('partials/header', { title }) %>
+<%
+  const LANG_INFO = {
+    taglish: { name: 'Taglish', desc: 'settings.lang_taglish_d', ex: 'Magdagdag ng bata • Stock-in • Attendance' },
+    en:      { name: 'English', desc: 'settings.lang_en_d',      ex: 'Add child • Stock-in • Attendance' },
+    fil:     { name: 'Filipino', desc: 'settings.lang_fil_d',     ex: 'Magdagdag ng mag-aaral • Pagpasok ng imbak • Pagdalo' },
+  };
+  const FX_INFO = {
+    full:    { icon: '✨', name: 'settings.fx_full',    desc: 'settings.fx_full_d' },
+    reduced: { icon: '🌤️', name: 'settings.fx_reduced', desc: 'settings.fx_reduced_d' },
+    off:     { icon: '⏸️', name: 'settings.fx_off',     desc: 'settings.fx_off_d' },
+  };
+%>
+
+<div class="welcome">
+  <span class="wave">⚙️</span>
+  <div>
+    <h3><%= t('settings.title') %></h3>
+    <div><%= t('settings.subtitle') %></div>
+    <div class="small text-muted">🏫 <%= t('settings.scope_note') %></div>
+  </div>
+</div>
+
+<% if (saved) { %>
+  <div class="alert alert-success"><%= t('settings.saved') %></div>
+<% } %>
+
+<form method="POST" action="/settings">
+
+  <div class="panel mb-4">
+    <h5 class="mb-1"><%= t('settings.lang_title') %></h5>
+    <p class="text-muted small"><%= t('settings.lang_hint') %></p>
+    <div class="row g-3">
+      <% LANGUAGES.forEach((k) => { %>
+        <div class="col-md-4">
+          <label class="opt-card">
+            <input type="radio" name="language" value="<%= k %>" <%= settings.language === k ? 'checked' : '' %>>
+            <div class="opt-body">
+              <strong><%= LANG_INFO[k].name %></strong>
+              <% if (k === 'taglish') { %><span class="opt-badge"><%= t('settings.default') %></span><% } %>
+              <div class="small text-muted"><%= t(LANG_INFO[k].desc) %></div>
+              <div class="opt-ex"><%= LANG_INFO[k].ex %></div>
+            </div>
+          </label>
+        </div>
+      <% }) %>
+    </div>
+    <div class="small text-muted mt-3">📝 <%= t('settings.lang_note') %></div>
+  </div>
+
+  <div class="panel mb-4">
+    <h5 class="mb-1"><%= t('settings.fx_title') %></h5>
+    <p class="text-muted small"><%= t('settings.fx_hint') %></p>
+    <div class="row g-3">
+      <% ANIMATIONS.forEach((k) => { %>
+        <div class="col-md-4">
+          <label class="opt-card">
+            <input type="radio" name="animations" value="<%= k %>" <%= settings.animations === k ? 'checked' : '' %>>
+            <div class="opt-body">
+              <strong><%= FX_INFO[k].icon %> <%= t(FX_INFO[k].name) %></strong>
+              <div class="small text-muted"><%= t(FX_INFO[k].desc) %></div>
+            </div>
+          </label>
+        </div>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="panel mb-4">
+    <h5 class="mb-1"><%= t('settings.school_title') %></h5>
+    <p class="text-muted small"><%= t('settings.school_hint') %></p>
+    <div class="row g-3">
+      <div class="col-md-8">
+        <label class="form-label"><%= t('settings.school_name') %></label>
+        <input name="schoolName" value="<%= settings.schoolName %>" class="form-control" maxlength="80" placeholder="<%= t('settings.ph_school') %>">
+      </div>
+      <div class="col-md-4">
+        <label class="form-label"><%= t('settings.school_year') %></label>
+        <input name="schoolYear" value="<%= settings.schoolYear %>" class="form-control" maxlength="80" placeholder="<%= t('settings.ph_year') %>">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label"><%= t('settings.coordinator') %></label>
+        <input name="coordinatorName" value="<%= settings.coordinatorName %>" class="form-control" maxlength="80" placeholder="<%= t('settings.ph_coordinator') %>">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label"><%= t('settings.principal') %></label>
+        <input name="principalName" value="<%= settings.principalName %>" class="form-control" maxlength="80" placeholder="<%= t('settings.ph_principal') %>">
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mb-4">
+    <h5 class="mb-1"><%= t('settings.mascot_title') %></h5>
+    <p class="text-muted small"><%= t('settings.mascot_hint') %></p>
+    <div class="avatar-picker">
+      <% MASCOTS.forEach((m) => { %>
+        <label class="avatar-opt">
+          <input type="radio" name="mascot" value="<%= m %>" <%= settings.mascot === m ? 'checked' : '' %>>
+          <span><%= m %></span>
+        </label>
+      <% }) %>
+    </div>
+  </div>
+    <div class="panel mb-4">
+    <h5 class="mb-1"><%= t('settings.photos_title') %></h5>
+    <p class="text-muted small"><%= t('settings.photos_hint') %></p>
+    <div class="form-check form-switch">
+      <input class="form-check-input" type="checkbox" role="switch" name="showPhotosInLists" id="showPhotos" <%= settings.showPhotosInLists ? 'checked' : '' %>>
+      <label class="form-check-label" for="showPhotos"><%= t('settings.show_photos') %></label>
+    </div>
+  </div>
+  <button class="btn btn-kid px-4"><%= t('settings.save') %></button>
+</form>
+
+<%- include('partials/footer') %>

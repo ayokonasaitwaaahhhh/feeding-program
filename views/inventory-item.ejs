@@ -1,0 +1,191 @@
+<%- include('partials/header', { title }) %>
+<%
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const DAY = 86400000;
+  const fmtD = (d) => new Date(d).toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const daysTo = (d) => Math.round((new Date(d) - today) / DAY);
+  const num = (n) => Math.round(n * 100) / 100;
+  const cat = CATEGORIES[item.category];
+  const tr = (k, f) => (t.has(k) ? t(k) : f);
+  const reasonText = (r) => (!r ? '—' : tr('inv.out.' + r, tr('inv.src.' + r, r)));
+  const STATUS = { ok: ['pill-stock-ok', 'inv.pill_ok'], low: ['pill-stock-low', 'inv.pill_low'], out: ['pill-stock-out', 'inv.pill_out'] };
+  const FLASH = {
+    item: t('inv.fi_item'),
+    edit: t('inv.fi_edit'),
+    in: t('inv.fi_in'),
+    out: t('inv.fi_out'),
+    void: t('inv.fi_void'),
+  };
+%>
+
+<div class="mb-3"><a href="/inventory" class="btn btn-outline-secondary rounded-pill btn-sm"><%= t('inv.back') %></a></div>
+
+<% if (FLASH[flash.ok]) { %><div class="alert alert-success rounded-4"><%= FLASH[flash.ok] %></div><% } %>
+<% if (flash.error) { %><div class="alert alert-warning rounded-4"><%= flash.error %></div><% } %>
+
+<div class="panel mb-4">
+  <div class="d-flex flex-wrap align-items-center gap-3">
+    <% const cover = (typeof itemPhotos !== 'undefined' ? itemPhotos : []).find((p) => p.kind === 'item'); %>
+<div class="profile-avatar" style="width: 100px; height: 100px; font-size: 56px;"><% if (cover) { %><img class="av-img" src="/photos/<%= cover._id %>/thumb" alt=""><% } else { %><%= cat.emoji %><% } %></div>
+    <div class="flex-grow-1">
+      <h3 class="mb-1">
+        <%= item.name %>
+        <% if (item.isSample) { %><span class="sample-tag"><%= t('inv.sample_tag') %></span><% } %>
+      </h3>
+      <div>
+        <span class="pill <%= STATUS[status][0] %>"><%= t(STATUS[status][1]) %></span>
+        <span class="small text-muted ms-2"><%= t('inv.meta', { cat: t('inv.cat.' + item.category), unit: item.unit, r: item.reorderLevel }) %></span>
+      </div>
+      <% if (item.notes) { %><div class="small mt-1">📝 <%= item.notes %></div><% } %>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="/inventory/<%= item._id %>/edit" class="btn btn-kid"><%= t('ben.edit') %></a>
+      <form method="POST" action="/inventory/<%= item._id %>/delete" onsubmit="return confirm(<%- JSON.stringify(t('inv.confirm_delete_item')) %>)">
+        <button class="btn btn-outline-danger rounded-pill">🗑️</button>
+      </form>
+    </div>
+  </div>
+
+  <div class="row g-3 mt-2">
+    <div class="col-6 col-md-3"><div class="mini-stat ms-green"><span>✅</span><h4><%= num(s.usable) %></h4><small><%= t('inv.t_usable', { unit: item.unit }) %></small></div></div>
+    <div class="col-6 col-md-3"><div class="mini-stat ms-yellow"><span>⏰</span><h4><%= num(s.expiringSoon) %></h4><small><%= t('inv.t_expiring', { n: EXPIRING_DAYS }) %></small></div></div>
+    <div class="col-6 col-md-3"><div class="mini-stat ms-red"><span>🗑️</span><h4><%= num(s.expired) %></h4><small><%= t('inv.t_expired') %></small></div></div>
+    <div class="col-6 col-md-3"><div class="mini-stat ms-blue"><span>📦</span><h4><%= batches.filter((b) => b.remaining > 0).length %></h4><small><%= t('inv.t_batches') %></small></div></div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6" id="stock-in">
+    <div class="panel h-100">
+      <h5 class="mb-3"><%= t('inv.in_title') %></h5>
+      <form method="POST" action="/inventory/<%= item._id %>/in" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label"><%= t('inv.qty', { unit: item.unit }) %></label>
+          <input type="number" step="0.01" min="0.01" name="quantity" class="form-control" required>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label"><%= t('inv.recv_date') %></label>
+          <input type="date" name="receivedDate" value="<%= todayStr %>" max="<%= todayStr %>" class="form-control">
+        </div>
+        <% if (item.tracksExpiry) { %>
+          <div class="col-md-6">
+            <label class="form-label"><%= t('inv.expiry_date') %></label>
+            <input type="date" name="expiryDate" min="<%= todayStr %>" class="form-control" required>
+          </div>
+        <% } %>
+        <div class="col-md-6">
+          <label class="form-label"><%= t('inv.source') %></label>
+          <select name="source" class="form-select">
+            <% SOURCES.forEach((x) => { %><option value="<%= x %>"><%= tr('inv.src.' + x, x) %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-12">
+          <label class="form-label"><%= t('inv.note') %></label>
+          <input name="note" class="form-control" placeholder="<%= t('inv.note_in_ph') %>">
+        </div>
+        <div class="col-12"><button class="btn btn-kid w-100"><%= t('inv.in_btn') %></button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-lg-6" id="stock-out">
+    <div class="panel h-100">
+      <h5 class="mb-3"><%= t('inv.out_title') %></h5>
+      <form method="POST" action="/inventory/<%= item._id %>/out" class="row g-3">
+        <div class="col-md-6">
+          <label class="form-label"><%= t('inv.qty', { unit: item.unit }) %></label>
+          <input type="number" step="0.01" min="0.01" name="quantity" class="form-control" required>
+          <small class="text-muted"><%= t('inv.usable_now', { n: num(s.usable), unit: item.unit }) %></small>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label"><%= t('inv.date') %></label>
+          <input type="date" name="date" value="<%= todayStr %>" max="<%= todayStr %>" class="form-control">
+        </div>
+        <div class="col-12">
+          <label class="form-label"><%= t('inv.reason') %></label>
+          <select name="reason" class="form-select">
+            <% OUT_REASONS.forEach((x) => { %><option value="<%= x %>"><%= tr('inv.out.' + x, x) %></option><% }) %>
+          </select>
+          <small class="text-muted"><%= t('inv.out_hint') %></small>
+        </div>
+        <div class="col-12">
+          <label class="form-label"><%= t('inv.note') %></label>
+          <input name="note" class="form-control" placeholder="<%= t('inv.note_ph') %>">
+        </div>
+        <div class="col-12"><button class="btn btn-kid w-100"><%= t('inv.out_btn') %></button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="panel mb-4">
+  <h5 class="mb-3"><%= t('inv.batches', { n: batches.length }) %></h5>
+  <% if (batches.length === 0) { %>
+    <p class="text-muted mb-0"><%= t('inv.no_batches') %></p>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table kid-table align-middle">
+        <thead>
+          <tr><th><%= t('inv.b_received') %></th><th><%= t('inv.b_source') %></th><th><%= t('inv.b_qty') %></th><th><%= t('inv.b_remaining') %></th><th><%= t('inv.b_expiry') %></th><th></th></tr>
+        </thead>
+        <tbody>
+          <% batches.forEach((b) => { %>
+            <% const empty = b.remaining <= 0; %>
+            <tr class="<%= empty ? 'batch-depleted' : '' %>">
+              <td><%= fmtD(b.receivedDate) %></td>
+              <td><%= reasonText(b.source) %></td>
+              <td><%= num(b.quantity) %></td>
+              <td><strong><%= num(b.remaining) %></strong> <%= item.unit %></td>
+              <td>
+                <% if (!b.expiryDate) { %>
+                  <span class="text-muted">—</span>
+                <% } else { %>
+                  <% const dd = daysTo(b.expiryDate); %>
+                  <%= fmtD(b.expiryDate) %>
+                  <% if (!empty) { %>
+                    <span class="exp-chip <%= dd < 0 ? 'exp-expired' : dd <= 7 ? 'exp-urgent' : dd <= 30 ? 'exp-soon' : 'exp-ok' %>">
+                      <%= dd < 0 ? t('inv.b_expired') : dd === 0 ? t('inv.b_today') : t('inv.b_days', { n: dd }) %>
+                    </span>
+                  <% } %>
+                <% } %>
+              </td>
+              <td>
+                <% if (num(b.remaining) === num(b.quantity)) { %>
+                  <form method="POST" action="/inventory/<%= item._id %>/batches/<%= b._id %>/void" onsubmit="return confirm(<%- JSON.stringify(t('inv.void_confirm')) %>)">
+                    <button class="btn btn-sm btn-outline-danger rounded-pill" title="<%= t('inv.void_title') %>">🗑️</button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="panel">
+  <h5 class="mb-3"><%= t('inv.moves') %></h5>
+  <% if (moves.length === 0) { %>
+    <p class="text-muted mb-0"><%= t('inv.no_moves') %></p>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table kid-table align-middle">
+        <thead><tr><th><%= t('inv.m_date') %></th><th><%= t('inv.m_type') %></th><th><%= t('inv.m_qty') %></th><th><%= t('inv.m_reason') %></th><th><%= t('inv.m_note') %></th></tr></thead>
+        <tbody>
+          <% moves.forEach((m) => { %>
+            <tr>
+              <td><%= fmtD(m.date) %></td>
+              <td><span class="<%= m.type === 'IN' ? 'move-in' : 'move-out' %>"><%= m.type === 'IN' ? t('inv.m_in') : t('inv.m_out') %></span></td>
+              <td><strong><%= num(m.quantity) %></strong> <%= item.unit %></td>
+              <td><%= reasonText(m.reason) %></td>
+              <td><%= m.note || '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+<%- include('partials/item-photos') %>
+<%- include('partials/footer') %>

@@ -1,0 +1,169 @@
+<%- include('partials/header', { title }) %>
+<%
+  const gl = (g) => (g === 'Kinder' ? t('common.kinder') : t('common.grade', { n: g }));
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const fmt = (s) => (s ? new Date(s + 'T00:00:00Z').toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' }) : '');
+  const monthLabel = (m) => new Date(m + '-01T00:00:00Z').toLocaleDateString(loc, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+  const ICON = { feeding: '🍱', general: '🖼️', item: '📦', batch: '🧾' };
+  const link = (o) => '/gallery?' + new URLSearchParams({ kind: f.kind, section: f.section, month: f.month, q: f.q, ...o }).toString();
+%>
+
+<div class="welcome">
+  <span class="wave">🖼️</span>
+  <div class="flex-grow-1">
+    <h3><%= t('gallery.title') %></h3>
+    <div><%= t('gallery.subtitle') %></div>
+  </div>
+</div>
+
+<%- include('partials/photo-flash') %>
+
+<details class="panel mb-4 upload-box" id="upload" <%= prefill.open ? 'open' : '' %>>
+  <summary><%= t('gallery.upload') %></summary>
+  <form method="POST" action="/photos/upload" enctype="multipart/form-data" class="row g-3 mt-1">
+    <input type="hidden" name="returnTo" value="/gallery">
+    <div class="col-md-3">
+      <label class="form-label"><%= t('photo.f_kind') %></label>
+      <select name="kind" class="form-select">
+        <option value="feeding" <%= prefill.kind === 'feeding' ? 'selected' : '' %>>🍱 <%= t('photo.kind.feeding') %></option>
+        <option value="general" <%= prefill.kind === 'general' ? 'selected' : '' %>>🖼️ <%= t('photo.kind.general') %></option>
+      </select>
+    </div>
+    <div class="col-md-5">
+      <label class="form-label"><%= t('photo.f_section') %></label>
+      <select name="section" class="form-select">
+        <option value="">—</option>
+        <% sections.forEach((s) => { %>
+          <option value="<%= s._id %>" <%= prefill.section === String(s._id) ? 'selected' : '' %>><%= gl(s.grade) %> - <%= s.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label"><%= t('photo.f_date') %></label>
+      <input type="date" name="takenOn" value="<%= prefill.date %>" max="<%= today %>" class="form-control">
+    </div>
+    <div class="col-12">
+      <label class="form-label"><%= t('photo.f_caption') %></label>
+      <input name="caption" class="form-control" maxlength="200" placeholder="<%= t('photo.f_caption_ph') %>">
+    </div>
+    <div class="col-12">
+      <label class="form-label"><%= t('photo.f_files') %></label>
+      <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple class="form-control" required>
+      <small class="text-muted"><%= t('photo.f_files_hint') %></small>
+    </div>
+    <div class="col-12">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="hasChildren" id="hasChildren">
+        <label class="form-check-label" for="hasChildren"><%= t('photo.has_children') %></label>
+      </div>
+      <div class="form-check d-none" id="consentRow">
+        <input class="form-check-input" type="checkbox" name="consent" id="consent">
+        <label class="form-check-label" for="consent"><%= t('photo.consent') %></label>
+      </div>
+      <div class="small text-muted mt-1">💡 <%= t('photo.tip') %></div>
+    </div>
+    <div class="col-12"><button class="btn btn-kid"><%= t('photo.upload_btn') %></button></div>
+  </form>
+</details>
+
+<div class="d-flex flex-wrap gap-2 mb-3">
+  <a href="<%= link({ kind: '', page: 1 }) %>" class="btn btn-sm rounded-pill <%= !f.kind ? 'btn-kid' : 'btn-outline-secondary' %>"><%= t('gallery.all') %> (<%= counts.all %>)</a>
+  <% ['feeding', 'general', 'item', 'batch'].forEach((k) => { %>
+    <a href="<%= link({ kind: k, page: 1 }) %>" class="btn btn-sm rounded-pill <%= f.kind === k ? 'btn-kid' : 'btn-outline-secondary' %>"><%= ICON[k] %> <%= t('photo.kind.' + k) %> (<%= counts[k] %>)</a>
+  <% }) %>
+</div>
+
+<div class="panel mb-4">
+  <form method="GET" action="/gallery" class="row g-2">
+    <input type="hidden" name="kind" value="<%= f.kind %>">
+    <div class="col-md-4">
+      <input name="q" value="<%= f.q %>" class="form-control" placeholder="<%= t('gallery.search_ph') %>">
+    </div>
+    <div class="col-md-3">
+      <select name="section" class="form-select" onchange="this.form.submit()">
+        <option value=""><%= t('gallery.all_sections') %></option>
+        <% sections.forEach((s) => { %>
+          <option value="<%= s._id %>" <%= f.section === String(s._id) ? 'selected' : '' %>><%= gl(s.grade) %> - <%= s.name %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="month" class="form-select" onchange="this.form.submit()">
+        <option value=""><%= t('gallery.all_months') %></option>
+        <% months.forEach((m) => { %>
+          <option value="<%= m %>" <%= f.month === m ? 'selected' : '' %>><%= monthLabel(m) %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-1 d-grid"><button class="btn btn-kid"><%= t('gallery.go') %></button></div>
+    <div class="col-md-1 d-grid"><a href="/gallery" class="btn btn-outline-secondary rounded-pill"><%= t('gallery.reset') %></a></div>
+  </form>
+</div>
+
+<div class="panel">
+  <h5 class="mb-3"><%= t('gallery.count', { n: total }) %></h5>
+
+  <% if (photos.length === 0) { %>
+    <div class="empty text-center py-5">
+      <div class="empty-emoji">🦉</div>
+      <p class="mb-0"><%= t('gallery.empty') %></p>
+    </div>
+  <% } else { %>
+    <div class="g-grid">
+      <% photos.forEach((p) => { %>
+        <div class="g-card">
+          <button type="button" class="g-thumb" data-lb
+                  data-full="/photos/<%= p._id %>/file"
+                  data-dl="/photos/<%= p._id %>/file?dl=1"
+                  data-caption="<%= ICON[p.kind] %> <%= p.caption || '' %> <%= p.takenOn ? '• ' + fmt(p.takenOn) : '' %>">
+            <img src="/photos/<%= p._id %>/thumb" alt="" loading="lazy">
+          </button>
+          <div class="g-meta">
+            <div class="small"><%= ICON[p.kind] %> <strong><%= t('photo.kind.' + p.kind) %></strong></div>
+            <div class="small text-muted"><%= fmt(p.takenOn) %></div>
+            <% if (p.caption) { %><div class="small"><%= p.caption %></div><% } %>
+            <% if (p.section) { %><div class="small text-muted">🏫 <%= gl(p.section.grade) %> - <%= p.section.name %></div><% } %>
+            <% if (p.item) { %><div class="small text-muted"><a href="/inventory/<%= p.item._id %>#photos"><%= p.item.name %></a></div><% } %>
+            <div class="d-flex gap-1 mt-1">
+              <a href="/photos/<%= p._id %>/file?dl=1" class="btn btn-sm btn-outline-success rounded-pill" title="<%= t('photo.download') %>">⬇️</a>
+              <form method="POST" action="/photos/<%= p._id %>/delete" onsubmit="return confirm(<%- JSON.stringify(t('photo.confirm_delete')) %>)">
+                <input type="hidden" name="returnTo" value="<%= returnTo %>">
+                <button class="btn btn-sm btn-outline-danger rounded-pill">🗑️</button>
+              </form>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+
+    <% if (pages > 1) { %>
+      <nav class="mt-4">
+        <ul class="pagination kid-pager justify-content-center mb-0">
+          <li class="page-item <%= current === 1 ? 'disabled' : '' %>"><a class="page-link" href="<%= link({ page: current - 1 }) %>">«</a></li>
+          <% for (let n = 1; n <= pages; n++) { %>
+            <li class="page-item <%= n === current ? 'active' : '' %>"><a class="page-link" href="<%= link({ page: n }) %>"><%= n %></a></li>
+          <% } %>
+          <li class="page-item <%= current === pages ? 'disabled' : '' %>"><a class="page-link" href="<%= link({ page: current + 1 }) %>">»</a></li>
+        </ul>
+      </nav>
+    <% } %>
+  <% } %>
+</div>
+
+<%- include('partials/lightbox') %>
+
+<script>
+  // Lalabas lang ang checkbox ng pahintulot kapag may bata sa larawan
+  (function () {
+    const has = document.getElementById('hasChildren');
+    const row = document.getElementById('consentRow');
+    const consent = document.getElementById('consent');
+    if (!has) return;
+    has.addEventListener('change', () => {
+      row.classList.toggle('d-none', !has.checked);
+      if (!has.checked) consent.checked = false;
+    });
+  })();
+</script>
+
+<%- include('partials/footer') %>

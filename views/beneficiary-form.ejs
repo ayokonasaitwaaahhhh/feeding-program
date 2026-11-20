@@ -1,0 +1,140 @@
+<%- include('partials/header', { title }) %>
+<%
+  const gl = (g) => (g === 'Kinder' ? t('common.kinder') : t('common.grade', { n: g }));
+  const v = (k) => (b && b[k] !== undefined && b[k] !== null ? b[k] : '');
+  const bd = v('birthdate') ? new Date(v('birthdate')).toISOString().slice(0, 10) : '';
+%>
+
+<div class="welcome">
+  <span class="wave"><%= isEdit ? '✏️' : '➕' %></span>
+  <div>
+    <h3><%= isEdit ? t('ben.form_edit') : t('ben.form_new') %></h3>
+    <div><%= t('ben.form_sub') %></div>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert-warning rounded-4"><%= error %></div>
+<% } %>
+
+<% if (sections.length === 0) { %>
+  <div class="alert alert-info rounded-4">
+    <%= t('ben.no_section') %> <a href="/sections"><%= t('ben.make_section') %></a>
+  </div>
+<% } %>
+
+<form method="POST" action="<%= action %>">
+  <div class="panel mb-4">
+    <h5 class="mb-3"><%= t('ben.f_info') %></h5>
+    <div class="row g-3">
+      <div class="col-md-4">
+        <label class="form-label"><%= t('ben.f_last') %></label>
+        <input name="lastName" value="<%= v('lastName') %>" class="form-control" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label"><%= t('ben.f_first') %></label>
+        <input name="firstName" value="<%= v('firstName') %>" class="form-control" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label"><%= t('ben.f_lrn') %></label>
+        <input name="lrn" value="<%= v('lrn') %>" class="form-control" placeholder="<%= t('ben.f_lrn_ph') %>" maxlength="12">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><%= t('ben.f_sex') %></label>
+        <select name="sex" class="form-select" required>
+          <option value=""><%= t('ben.f_choose') %></option>
+          <% ['Male', 'Female'].forEach(x => { %>
+            <option value="<%= x %>" <%= v('sex') === x ? 'selected' : '' %>><%= t('sex.' + x) %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><%= t('ben.f_birth') %></label>
+        <input type="date" name="birthdate" value="<%= bd %>" max="<%= new Date().toISOString().slice(0, 10) %>" class="form-control" required>
+      </div>
+      <div class="col-md-4">
+        <label class="form-label"><%= t('ben.f_section') %></label>
+        <select name="section" class="form-select" required>
+          <option value=""><%= t('ben.f_choose_section') %></option>
+          <% sections.forEach(s => { %>
+            <option value="<%= s._id %>" <%= String(v('section')) === String(s._id) ? 'selected' : '' %>>
+              <%= gl(s.grade) %> - <%= s.name %> (<%= s.adviser %>)
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label"><%= t('ben.f_status') %></label>
+        <select name="status" class="form-select">
+          <% ['Active', 'Transferred', 'Completed'].forEach(s => { %>
+            <option value="<%= s %>" <%= (v('status') || 'Active') === s ? 'selected' : '' %>><%= t('bstatus.' + s) %></option>
+          <% }) %>
+        </select>
+      </div>
+    </div>
+
+    <label class="form-label mt-4"><%= t('ben.f_avatar') %></label>
+    <div class="avatar-picker">
+      <% avatars.forEach(a => { %>
+        <label class="avatar-opt">
+          <input type="radio" name="avatar" value="<%= a %>" <%= (v('avatar') || avatars[0]) === a ? 'checked' : '' %>>
+          <span><%= a %></span>
+        </label>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="panel mb-4">
+    <h5 class="mb-3"><%= t('ben.f_measure') %></h5>
+    <div class="row g-3">
+      <div class="col-md-3">
+        <label class="form-label"><%= t('ben.f_weight') %></label>
+        <input type="number" step="0.1" min="0" name="weightKg" value="<%= v('weightKg') %>" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><%= t('ben.f_height') %></label>
+        <input type="number" step="0.1" min="0" name="heightCm" value="<%= v('heightCm') %>" class="form-control">
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><%= t('ben.f_target') %></label>
+        <select name="targetStatus" class="form-select">
+          <% ['Normal', 'Wasted', 'Overweight'].forEach(x => { %>
+            <option value="<%= x %>" <%= (v('targetStatus') || 'Normal') === x ? 'selected' : '' %>><%= t('status.' + x) %></option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-3 d-flex align-items-end">
+        <small class="text-muted"><%= t('ben.f_measure_note') %></small>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mb-4">
+    <h5 class="mb-3"><%= t('ben.f_guardian_box') %></h5>
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label"><%= t('ben.f_guardian') %></label>
+        <input name="guardianName" value="<%= v('guardianName') %>" class="form-control">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label"><%= t('ben.f_contact') %></label>
+        <input name="guardianContact" value="<%= v('guardianContact') %>" class="form-control" placeholder="<%= t('ben.f_contact_ph') %>">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label"><%= t('ben.f_allergy') %></label>
+        <input name="allergies" value="<%= v('allergies') %>" class="form-control" placeholder="<%= t('ben.f_allergy_ph') %>">
+      </div>
+      <div class="col-md-6">
+        <label class="form-label"><%= t('ben.f_notes') %></label>
+        <input name="notes" value="<%= v('notes') %>" class="form-control" placeholder="<%= t('ben.f_notes_ph') %>">
+      </div>
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-kid px-4"><%= t('common.save_btn') %></button>
+    <a href="/beneficiaries" class="btn btn-outline-secondary rounded-pill px-4"><%= t('ben.cancel') %></a>
+  </div>
+</form>
+
+<%- include('partials/footer') %>

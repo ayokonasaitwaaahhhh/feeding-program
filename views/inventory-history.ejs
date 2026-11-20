@@ -1,0 +1,55 @@
+<%- include('partials/header', { title }) %>
+<%
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const fmtD = (d) => new Date(d).toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric', timeZone: 'UTC' });
+  const num = (n) => Math.round(n * 100) / 100;
+  const tr = (k, f) => (t.has(k) ? t(k) : f);
+  const reasonText = (r) => (!r ? '—' : tr('inv.out.' + r, tr('inv.src.' + r, r)));
+%>
+
+<div class="mb-3"><a href="/inventory" class="btn btn-outline-secondary rounded-pill btn-sm"><%= t('inv.back') %></a></div>
+
+<div class="welcome">
+  <span class="wave">📜</span>
+  <div class="flex-grow-1">
+    <h3><%= t('inv.h_title') %></h3>
+    <div><%= t('inv.h_sub') %></div>
+  </div>
+</div>
+
+<div class="panel">
+  <div class="d-flex gap-2 mb-3 flex-wrap">
+    <a href="/inventory/history" class="btn btn-sm rounded-pill <%= !type ? 'btn-kid' : 'btn-outline-secondary' %>"><%= t('inv.h_all') %></a>
+    <a href="/inventory/history?type=IN" class="btn btn-sm rounded-pill <%= type === 'IN' ? 'btn-kid' : 'btn-outline-secondary' %>"><%= t('inv.h_in') %></a>
+    <a href="/inventory/history?type=OUT" class="btn btn-sm rounded-pill <%= type === 'OUT' ? 'btn-kid' : 'btn-outline-secondary' %>"><%= t('inv.h_out') %></a>
+  </div>
+
+  <% if (moves.length === 0) { %>
+    <div class="empty text-center py-4"><div class="empty-emoji">🦉</div><p class="mb-0"><%= t('inv.no_moves') %></p></div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table kid-table align-middle">
+        <thead><tr><th><%= t('inv.m_date') %></th><th><%= t('inv.th_item') %></th><th><%= t('inv.m_type') %></th><th><%= t('inv.m_qty') %></th><th><%= t('inv.m_reason') %></th><th><%= t('inv.m_note') %></th></tr></thead>
+        <tbody>
+          <% moves.forEach((m) => { %>
+            <tr>
+              <td><%= fmtD(m.date) %></td>
+              <td>
+                <% if (m.item) { %>
+                  <%= CATEGORIES[m.item.category].emoji %> <a href="/inventory/<%= m.item._id %>" class="name-link"><strong><%= m.item.name %></strong></a>
+                  <% if (m.isSample) { %><span class="sample-tag"><%= t('inv.sample_tag') %></span><% } %>
+                <% } else { %>—<% } %>
+              </td>
+              <td><span class="<%= m.type === 'IN' ? 'move-in' : 'move-out' %>"><%= m.type === 'IN' ? t('inv.m_in') : t('inv.m_out') %></span></td>
+              <td><strong><%= num(m.quantity) %></strong> <%= m.item ? m.item.unit : '' %></td>
+              <td><%= reasonText(m.reason) %></td>
+              <td><%= m.note || '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

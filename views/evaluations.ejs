@@ -1,0 +1,157 @@
+<%- include('partials/header', { title }) %>
+<%
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const fmt = (d) => new Date(d).toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric' });
+  const PILL = { 5: 'pill-active', 4: 'pill-transferred', 3: 'pill-wasted', 2: 'pill-severely-wasted', 1: 'pill-severely-wasted' };
+  const interp = (k) => (k ? '<span class="pill ' + PILL[k] + '">' + t('eval.i' + k) + '</span>' : '—');
+  const RANGES = [[5, '4.21 – 5.00'], [4, '3.41 – 4.20'], [3, '2.61 – 3.40'], [2, '1.81 – 2.60'], [1, '1.00 – 1.80']];
+  const chartData = items.map((i) => ({ label: i.key.toUpperCase(), mean: i.mean, group: i.key[0] }));
+%>
+
+<div class="welcome">
+  <span class="wave">📊</span>
+  <div class="flex-grow-1">
+    <h3><%= t('eval.r_title') %></h3>
+    <div><%= t('eval.r_sub') %></div>
+  </div>
+  <% if (n > 0) { %><a href="/evaluations/export" class="btn btn-kid"><%= t('eval.r_export') %></a><% } %>
+</div>
+
+<% if (n === 0) { %>
+  <div class="panel text-center py-5">
+    <div class="empty-emoji">📝</div>
+    <p class="mb-0 mt-2"><%= t('eval.r_none') %></p>
+  </div>
+<% } else { %>
+
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-xl-3"><div class="mini-stat ms-blue"><span>👥</span><h4><%= n %></h4><small><%= t('eval.r_n') %></small></div></div>
+    <div class="col-6 col-xl-3"><div class="mini-stat ms-green"><span>⚙️</span><h4><%= summary.func %></h4><small><%= t('eval.r_func') %> • <%= summary.funcI ? t('eval.i' + summary.funcI) : '' %></small></div></div>
+    <div class="col-6 col-xl-3"><div class="mini-stat ms-purple"><span>🖱️</span><h4><%= summary.use %></h4><small><%= t('eval.r_use') %> • <%= summary.useI ? t('eval.i' + summary.useI) : '' %></small></div></div>
+    <div class="col-6 col-xl-3"><div class="mini-stat ms-orange"><span>⭐</span><h4><%= summary.overall %></h4><small><%= t('eval.r_overall') %> • <%= summary.overallI ? t('eval.i' + summary.overallI) : '' %></small></div></div>
+  </div>
+
+  <div class="row g-4 mb-4">
+    <div class="col-lg-8">
+      <div class="panel h-100">
+        <h5 class="mb-3"><%= t('eval.r_items') %></h5>
+        <div style="height: 420px;"><canvas id="evalChart"></canvas></div>
+      </div>
+    </div>
+    <div class="col-lg-4">
+      <div class="panel mb-4">
+        <h5 class="mb-3"><%= t('eval.r_by_role') %></h5>
+        <% byRole.forEach((r) => { %>
+          <div class="d-flex justify-content-between border-bottom py-1">
+            <span><%= t('eval.role_' + r.role.toLowerCase()) %></span><strong><%= r.n %></strong>
+          </div>
+        <% }) %>
+      </div>
+      <div class="panel">
+        <h5 class="mb-3"><%= t('eval.r_scale') %></h5>
+        <% RANGES.forEach(([k, r]) => { %>
+          <div class="d-flex justify-content-between align-items-center py-1">
+            <span class="small"><%= r %></span><span><%- interp(k) %></span>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel mb-4">
+    <h5 class="mb-3"><%= t('eval.r_items') %></h5>
+    <% [['sec_func', F_KEYS], ['sec_use', U_KEYS]].forEach(([sec, keys]) => { %>
+      <h6 class="mt-3"><%= t('eval.' + sec) %></h6>
+      <div class="table-responsive">
+        <table class="table kid-table align-middle">
+          <thead><tr><th></th><th><%= t('eval.r_statement') %></th><th><%= t('eval.r_mean') %></th><th><%= t('eval.r_interp') %></th></tr></thead>
+          <tbody>
+            <% keys.forEach((k) => { %>
+              <% const it = items.find((x) => x.key === k); %>
+              <tr>
+                <td><strong><%= k.toUpperCase() %></strong></td>
+                <td style="white-space: normal;"><%= t('eval.' + k) %></td>
+                <td><strong><%= it.mean %></strong></td>
+                <td><%- interp(it.interp) %></td>
+              </tr>
+            <% }) %>
+          </tbody>
+        </table>
+      </div>
+    <% }) %>
+  </div>
+
+  <div class="panel mb-4">
+    <h5 class="mb-3"><%= t('eval.r_comments') %></h5>
+    <% if (comments.length === 0) { %>
+      <p class="text-muted mb-0">—</p>
+    <% } else { %>
+      <% comments.forEach((e) => { %>
+        <div class="dash-item" style="cursor: default;">
+          <span class="fs-3">💬</span>
+          <div class="flex-grow-1">
+            <div><%= e.comment %></div>
+            <div class="small text-muted"><%= t('eval.role_' + e.role.toLowerCase()) %><%= e.name ? ' • ' + e.name : '' %> • <%= fmt(e.createdAt) %></div>
+          </div>
+        </div>
+      <% }) %>
+    <% } %>
+  </div>
+
+  <div class="panel">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+      <h5 class="mb-0"><%= t('eval.r_responses', { n: rows.length }) %></h5>
+      <form method="POST" action="/evaluations/clear" onsubmit="return confirm(<%- JSON.stringify(t('eval.r_clear_confirm')) %>)">
+        <button class="btn btn-sm btn-outline-danger rounded-pill"><%= t('eval.r_clear') %></button>
+      </form>
+    </div>
+    <div class="table-responsive">
+      <table class="table kid-table align-middle">
+        <thead><tr><th><%= t('eval.r_date') %></th><th><%= t('eval.role') %></th><th><%= t('eval.name') %></th><th><%= t('eval.r_mean') %></th><th></th></tr></thead>
+        <tbody>
+          <% rows.forEach(({ e, avg }) => { %>
+            <tr>
+              <td><%= fmt(e.createdAt) %></td>
+              <td><%= t('eval.role_' + e.role.toLowerCase()) %></td>
+              <td><%= e.name || '—' %></td>
+              <td><strong><%= avg %></strong></td>
+              <td>
+                <form method="POST" action="/evaluations/<%= e._id %>/delete" onsubmit="return confirm(<%- JSON.stringify(t('eval.r_delete_confirm')) %>)">
+                  <button class="btn btn-sm btn-outline-danger rounded-pill">🗑️</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+  <script>
+    const data = <%- JSON.stringify(chartData) %>;
+    Chart.defaults.font.family = 'Fredoka, sans-serif';
+    Chart.defaults.color = '#3a3a5c';
+    if (<%- JSON.stringify(fx) %> === 'off') Chart.defaults.animation = false;
+    new Chart(document.getElementById('evalChart'), {
+      type: 'bar',
+      data: {
+        labels: data.map((d) => d.label),
+        datasets: [{
+          data: data.map((d) => d.mean),
+          backgroundColor: data.map((d) => (d.group === 'f' ? '#6bcf7f' : '#9b7ede')),
+          borderRadius: 8,
+        }],
+      },
+      options: {
+        indexAxis: 'y',
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { display: false } },
+        scales: { x: { min: 0, max: 5, ticks: { stepSize: 1 } } },
+      },
+    });
+  </script>
+<% } %>
+
+<%- include('partials/footer') %>

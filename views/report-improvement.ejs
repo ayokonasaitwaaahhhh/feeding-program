@@ -1,0 +1,199 @@
+<%- include('partials/header', { title }) %>
+<%
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const gl = (g) => (g === 'Kinder' ? t('common.kinder') : t('common.grade', { n: g }));
+  const slugS = (s) => s.toLowerCase().replace(/ /g, '-');
+  const sgn = (n) => (n > 0 ? '+' + n : String(n));
+  const fmtD = (d) => new Date(d).toLocaleDateString(loc, { month: 'short', day: 'numeric', year: 'numeric' });
+  const ICON = { improved: '⬆️', same: '➡️', declined: '⬇️' };
+  const csvUrl = '/reports?' + new URLSearchParams({ grade: f.grade, section: f.section, csv: 1 }).toString();
+%>
+
+<div class="welcome">
+  <span class="wave">📒</span>
+  <div class="flex-grow-1">
+    <h3><%= t('rep.title') %></h3>
+    <div><%= t('rep.subtitle') %></div>
+  </div>
+  <a href="<%= csvUrl %>" class="btn btn-kid"><%= t('rep.export') %></a>
+</div>
+
+<div class="scope-bar mb-3">
+  <span class="scope-chip">📍 <%= t('dash.scope') %>: <strong><%= scopeLabel %></strong></span>
+  <% if (cycle) { %>
+    <span class="scope-chip">🗓️ <%= cycle.name %> (<%= fmtD(cycle.startDate) %> – <%= fmtD(cycle.endDate) %>)</span>
+  <% } else { %>
+    <span class="scope-chip">🗓️ <%= t('rep.no_cycle') %> <a href="/cycles"><%= t('rep.create') %></a></span>
+  <% } %>
+  <form method="GET" action="/reports" class="d-inline-flex gap-2">
+    <select name="grade" class="form-select form-select-sm scope-select" onchange="this.form.section.value=''; this.form.submit()">
+      <option value=""><%= t('ben.all_grades') %></option>
+      <% ['Kinder','1','2','3','4','5','6'].forEach(g => { %>
+        <option value="<%= g %>" <%= f.grade === g ? 'selected' : '' %>><%= gl(g) %></option>
+      <% }) %>
+    </select>
+    <select name="section" class="form-select form-select-sm scope-select" onchange="this.form.submit()">
+      <option value=""><%= t('ben.all_sections') %></option>
+      <% sections.forEach(s => { %>
+        <option value="<%= s._id %>" <%= f.section === String(s._id) ? 'selected' : '' %>><%= gl(s.grade) %> - <%= s.name %></option>
+      <% }) %>
+    </select>
+  </form>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat ms-blue"><span>📊</span><h4><%= stats.tracked %></h4><small><%= t('rep.c_tracked', { n: stats.active }) %></small></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat ms-green"><span>⬆️</span><h4><%= stats.improved %></h4><small><%= t('rep.c_improved', { p: stats.improvedPct }) %></small></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat ms-orange"><span>➡️</span><h4><%= stats.same %></h4><small><%= t('rep.c_same') %></small></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat ms-red"><span>⬇️</span><h4><%= stats.declined %></h4><small><%= t('rep.c_declined') %></small></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat ms-purple"><span>🎯</span><h4><%= stats.reached %></h4><small><%= t('rep.c_reached') %></small></div></div>
+  <div class="col-6 col-md-4 col-xl-2"><div class="mini-stat ms-yellow"><span>⏰</span><h4><%= stats.overdue %></h4><small><%= t('rep.c_overdue') %></small></div></div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <h5 class="mb-3"><%= t('rep.prio_title') %></h5>
+      <% if (prio.total === 0) { %>
+        <p class="text-muted mb-0"><%= t('rep.prio_none') %></p>
+      <% } else { %>
+        <div class="row g-2 text-center mb-3">
+          <div class="col-4"><div class="prog-tile prog-worse"><h4><%= prio.total %></h4><small><%= t('rep.prio_start') %></small></div></div>
+          <div class="col-4"><div class="prog-tile prog-better"><h4><%= prio.improved %></h4><small><%= t('rep.prio_improved') %></small></div></div>
+          <div class="col-4"><div class="prog-tile ms-blue"><h4><%= prio.nowNormal %></h4><small><%= t('rep.prio_normal') %></small></div></div>
+        </div>
+        <div class="small">
+          <% if (prio.tracked) { %>
+            <%= t('rep.prio_text', { p: Math.round((prio.improved / prio.tracked) * 100), n: prio.tracked }) %>
+          <% } %>
+          <% if (prio.waiting) { %><div class="text-muted"><%= t('rep.prio_waiting', { n: prio.waiting }) %></div><% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="panel h-100">
+      <h5 class="mb-3"><%= t('rep.avg_title') %></h5>
+      <% if (stats.avgFirst === null) { %>
+        <p class="text-muted mb-0"><%= t('rep.avg_none') %></p>
+      <% } else { %>
+        <div class="bmi-journey">
+          <div class="text-center"><small class="text-muted"><%= t('rep.avg_first') %></small><div class="big"><%= stats.avgFirst %></div></div>
+          <div class="journey-arrow">→</div>
+          <div class="text-center"><small class="text-muted"><%= t('rep.avg_now') %></small><div class="big"><%= stats.avgLast %></div></div>
+        </div>
+        <div class="text-center mt-2"><%= t('rep.avg_change', { v: sgn(stats.avgChange), n: stats.tracked }) %></div>
+      <% } %>
+    </div>
+  </div>
+</div>
+
+<div class="panel mb-4">
+  <h5 class="mb-3"><%= t('rep.sec_title') %></h5>
+  <% if (bySection.length === 0) { %>
+    <p class="text-muted mb-0"><%= t('rep.no_data') %></p>
+  <% } else { %>
+    <div style="height: 300px;"><canvas id="secChart"></canvas></div>
+    <div class="table-responsive mt-3">
+      <table class="table kid-table align-middle">
+        <thead>
+          <tr>
+            <th><%= t('rep.th_section') %></th><th><%= t('rep.th_adviser') %></th><th><%= t('rep.th_active') %></th><th><%= t('rep.th_tracked') %></th>
+            <th>⬆️</th><th>➡️</th><th>⬇️</th><th><%= t('rep.th_avg') %></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% bySection.forEach((s) => { %>
+            <tr>
+              <td><strong><%= s.label %></strong></td>
+              <td><%= s.adviser %></td>
+              <td><%= s.total %></td>
+              <td><%= s.tracked %></td>
+              <td><%= s.improved %></td>
+              <td><%= s.same %></td>
+              <td><%= s.declined %></td>
+              <td><%= s.avgFirst !== null ? s.avgFirst + ' → ' + s.avgLast : '—' %></td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<div class="panel">
+  <h5 class="mb-3"><%= t('rep.kid_title', { n: rows.length }) %></h5>
+  <% if (rows.length === 0) { %>
+    <div class="empty text-center py-4"><div class="empty-emoji">🦉</div><p class="mb-0"><%= t('rep.kid_empty') %></p></div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table kid-table align-middle">
+        <thead>
+          <tr><th></th><th><%= t('rep.th_name') %></th><th><%= t('rep.th_section') %></th><th><%= t('rep.th_first') %></th><th><%= t('rep.th_now') %></th><th><%= t('rep.th_bmi') %></th><th><%= t('rep.th_progress') %></th><th><%= t('rep.th_target') %></th></tr>
+        </thead>
+        <tbody>
+          <% rows.forEach(({ b, ev }) => { %>
+            <tr class="clickable" onclick="location.href='/beneficiaries/<%= b._id %>'">
+              <td class="fs-3"><%= b.avatar || '🐻' %></td>
+              <td><strong><%= b.lastName %></strong>, <%= b.firstName %></td>
+              <td><%= b.section ? gl(b.section.grade) + ' - ' + b.section.name : '—' %></td>
+              <% if (ev.state === 'none') { %>
+                <td colspan="4" class="text-muted"><%= t('rep.no_measure') %></td>
+                <td>—</td>
+              <% } else { %>
+                <td>
+                  <%= ev.first.bmi %><br>
+                  <span class="pill pill-<%= slugS(ev.first.status) %>"><%= t('status.' + ev.first.status) %></span>
+                </td>
+                <% if (ev.state === 'tracked') { %>
+                  <td>
+                    <%= ev.last.bmi %><br>
+                    <span class="pill pill-<%= slugS(ev.last.status) %>"><%= t('status.' + ev.last.status) %></span>
+                  </td>
+                  <td><strong><%= sgn(ev.bmiChange) %></strong></td>
+                  <td><span class="pill pill-<%= ev.progress %>"><%= ICON[ev.progress] %> <%= t('dash.prog_' + ev.progress) %></span></td>
+                  <td><%= t('status.' + ev.target) %> <%= ev.reached ? '🎉' : '' %></td>
+                <% } else { %>
+                  <td colspan="3" class="text-muted"><%= t('rep.no_followup') %></td>
+                  <td><%= t('status.' + (b.targetStatus || 'Normal')) %></td>
+                <% } %>
+              <% } %>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const sec = <%- JSON.stringify(bySection) %>;
+  if (sec.length) {
+    Chart.defaults.font.family = 'Fredoka, sans-serif';
+    Chart.defaults.color = '#3a3a5c';
+    if (<%- JSON.stringify(fx) %> === 'off') Chart.defaults.animation = false;
+    new Chart(document.getElementById('secChart'), {
+      type: 'bar',
+      data: {
+        labels: sec.map((s) => s.label),
+        datasets: [
+          { label: <%- JSON.stringify(t('dash.prog_improved')) %>, data: sec.map((s) => s.improved), backgroundColor: '#6bcf7f', borderRadius: 8 },
+          { label: <%- JSON.stringify(t('dash.prog_same')) %>, data: sec.map((s) => s.same), backgroundColor: '#ff9f43', borderRadius: 8 },
+          { label: <%- JSON.stringify(t('dash.prog_declined')) %>, data: sec.map((s) => s.declined), backgroundColor: '#ff6b6b', borderRadius: 8 },
+        ],
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { position: 'bottom', labels: { usePointStyle: true } } },
+        scales: {
+          x: { stacked: true },
+          y: { stacked: true, beginAtZero: true, ticks: { precision: 0 } },
+        },
+      },
+    });
+  }
+</script>
+
+<%- include('partials/footer') %>

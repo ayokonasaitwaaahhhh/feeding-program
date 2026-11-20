@@ -1,0 +1,119 @@
+<%- include('partials/header', { title }) %>
+<%
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const fmt = (d) => new Date(d).toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric' });
+%>
+
+<div class="welcome">
+  <span class="wave">🗓️</span>
+  <div>
+    <h3><%= t('nav.cycle') %></h3>
+    <div><%= t('cyc.subtitle') %></div>
+  </div>
+</div>
+
+<% if (error) { %>
+  <div class="alert alert-warning rounded-4"><%= error %></div>
+<% } %>
+
+<% if (active && info) { %>
+  <div class="panel mb-4">
+    <div class="d-flex justify-content-between flex-wrap gap-2 mb-2">
+      <h5 class="mb-0">🌟 <%= active.name %></h5>
+      <span class="pill pill-active"><%= t('cyc.active') %></span>
+    </div>
+    <div class="small text-muted mb-3">
+      <%= fmt(active.startDate) %> → <%= fmt(active.endDate) %> • <%= t('cyc.weighin_every', { n: active.followUpEveryDays }) %>
+    </div>
+    <div class="progress kid-progress mb-2">
+      <div class="progress-bar" style="width: <%= info.pct %>%"><%= info.pct %>%</div>
+    </div>
+    <div>
+      <% if (info.notStarted) { %>
+        ⏳ <%= t('dash.cycle_notstarted') %>
+      <% } else if (info.ended) { %>
+        🏁 <%= t('dash.cycle_ended') %>
+      <% } else { %>
+        <strong><%= t('dash.cycle_day', { n: info.elapsed, total: info.total }) %></strong> • <%= t('dash.cycle_left', { n: info.left }) %>
+      <% } %>
+    </div>
+  </div>
+<% } else { %>
+  <div class="alert alert-info rounded-4"><%= t('cyc.none') %></div>
+<% } %>
+
+<div class="panel mb-4">
+  <h5 class="mb-3"><%= t('cyc.make') %></h5>
+  <form method="POST" action="/cycles" class="row g-3">
+    <div class="col-md-4">
+      <label class="form-label"><%= t('cyc.f_name') %></label>
+      <input name="name" class="form-control" placeholder="<%= t('cyc.ph_name') %>" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label"><%= t('cyc.f_start') %></label>
+      <input type="date" name="startDate" value="<%= defaultStart %>" class="form-control" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label"><%= t('cyc.f_end') %></label>
+      <input type="date" name="endDate" value="<%= defaultEnd %>" class="form-control" required>
+    </div>
+    <div class="col-md-2">
+      <label class="form-label"><%= t('cyc.f_every') %></label>
+      <input type="number" name="followUpEveryDays" value="30" min="7" class="form-control" required>
+    </div>
+    <div class="col-md-2 d-flex align-items-end">
+      <button class="btn btn-kid w-100"><%= t('common.save_btn') %></button>
+    </div>
+    <div class="col-12">
+      <div class="form-check">
+        <input class="form-check-input" type="checkbox" name="isActive" id="isActive" checked>
+        <label class="form-check-label" for="isActive"><%= t('cyc.f_active') %></label>
+      </div>
+      <small class="text-muted"><%= t('cyc.f_note') %></small>
+    </div>
+  </form>
+</div>
+
+<div class="panel">
+  <h5 class="mb-3"><%= t('cyc.all', { n: list.length }) %></h5>
+  <% if (list.length === 0) { %>
+    <div class="empty text-center py-4">
+      <div class="empty-emoji">🦉</div>
+      <p class="mb-0"><%= t('cyc.empty') %></p>
+    </div>
+  <% } else { %>
+    <div class="table-responsive">
+      <table class="table kid-table align-middle">
+        <thead>
+          <tr>
+            <th><%= t('cyc.th_name') %></th><th><%= t('cyc.th_start') %></th><th><%= t('cyc.th_end') %></th>
+            <th><%= t('cyc.th_weighin') %></th><th><%= t('cyc.th_status') %></th><th></th>
+          </tr>
+        </thead>
+        <tbody>
+          <% list.forEach((c) => { %>
+            <tr>
+              <td><strong><%= c.name %></strong></td>
+              <td><%= fmt(c.startDate) %></td>
+              <td><%= fmt(c.endDate) %></td>
+              <td><%= t('cyc.every_n', { n: c.followUpEveryDays }) %></td>
+              <td><span class="pill <%= c.isActive ? 'pill-active' : 'pill-not-assessed' %>"><%= c.isActive ? t('cyc.active') : t('cyc.inactive') %></span></td>
+              <td class="text-nowrap">
+                <% if (!c.isActive) { %>
+                  <form method="POST" action="/cycles/<%= c._id %>/activate" class="d-inline">
+                    <button class="btn btn-sm btn-outline-success rounded-pill"><%= t('cyc.activate') %></button>
+                  </form>
+                <% } %>
+                <form method="POST" action="/cycles/<%= c._id %>/delete" class="d-inline" onsubmit="return confirm(<%- JSON.stringify(t('cyc.confirm_delete')) %>)">
+                  <button class="btn btn-sm btn-outline-danger rounded-pill">🗑️</button>
+                </form>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>
+
+<%- include('partials/footer') %>

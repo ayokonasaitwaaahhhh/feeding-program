@@ -1,0 +1,79 @@
+<%
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const shots = typeof itemPhotos !== 'undefined' ? itemPhotos : [];
+  const rt = '/inventory/' + item._id + '#photos';
+  const dstr = (d) => new Date(d + 'T00:00:00Z').toLocaleDateString(loc, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+  const bdate = (d) => new Date(d).toLocaleDateString(loc, { month: 'short', day: 'numeric', year: 'numeric', timeZone: 'UTC' });
+%>
+<div class="panel mb-4" id="photos">
+  <h5 class="mb-3"><%= t('photo.item_title') %> (<%= shots.length %>)</h5>
+
+  <%- include('photo-flash') %>
+
+  <% if (shots.length === 0) { %>
+    <p class="text-muted"><%= t('photo.item_empty') %></p>
+  <% } else { %>
+    <div class="g-grid mb-4">
+      <% shots.forEach((p) => { %>
+        <div class="g-card">
+          <button type="button" class="g-thumb" data-lb
+                  data-full="/photos/<%= p._id %>/file"
+                  data-dl="/photos/<%= p._id %>/file?dl=1"
+                  data-caption="<%= (p.kind === 'batch' ? '🧾 ' : '📦 ') + (p.caption || '') %>">
+            <img src="/photos/<%= p._id %>/thumb" alt="" loading="lazy">
+          </button>
+          <div class="g-meta">
+            <div class="small"><%= p.kind === 'batch' ? '🧾 ' + t('photo.kind.batch') : '📦 ' + t('photo.kind.item') %></div>
+            <div class="small text-muted"><%= p.takenOn ? dstr(p.takenOn) : '' %></div>
+            <% if (p.caption) { %><div class="small"><%= p.caption %></div><% } %>
+            <form method="POST" action="/photos/<%= p._id %>/delete" onsubmit="return confirm(<%- JSON.stringify(t('photo.confirm_delete')) %>)">
+              <input type="hidden" name="returnTo" value="<%= rt %>">
+              <button class="btn btn-sm btn-outline-danger rounded-pill mt-1">🗑️</button>
+            </form>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <form method="POST" action="/photos/upload" enctype="multipart/form-data" class="row g-3">
+    <input type="hidden" name="returnTo" value="<%= rt %>">
+    <input type="hidden" name="item" value="<%= item._id %>">
+    <div class="col-md-4">
+      <label class="form-label"><%= t('photo.f_type') %></label>
+      <select name="kind" id="phKind" class="form-select">
+        <option value="item"><%= t('photo.type_item') %></option>
+        <option value="batch" <%= batches.length ? '' : 'disabled' %>><%= t('photo.type_batch') %></option>
+      </select>
+    </div>
+    <div class="col-md-4 d-none" id="phBatchBox">
+      <label class="form-label"><%= t('photo.f_batch') %></label>
+      <select name="batch" class="form-select">
+        <% batches.forEach((b) => { %>
+          <option value="<%= b._id %>"><%= bdate(b.receivedDate) %> • <%= b.quantity %> <%= item.unit %></option>
+        <% }) %>
+      </select>
+    </div>
+    <div class="col-md-4">
+      <label class="form-label"><%= t('photo.f_caption') %></label>
+      <input name="caption" class="form-control" maxlength="200">
+    </div>
+    <div class="col-12">
+      <label class="form-label"><%= t('photo.f_files') %></label>
+      <input type="file" name="photos" accept="image/jpeg,image/png,image/webp" multiple class="form-control" required>
+      <small class="text-muted"><%= t('photo.f_files_hint') %></small>
+    </div>
+    <div class="col-12"><button class="btn btn-kid"><%= t('photo.upload_btn') %></button></div>
+  </form>
+</div>
+
+<script>
+  (function () {
+    const kind = document.getElementById('phKind');
+    const box = document.getElementById('phBatchBox');
+    if (!kind) return;
+    kind.addEventListener('change', () => box.classList.toggle('d-none', kind.value !== 'batch'));
+  })();
+</script>
+
+<%- include('lightbox') %>

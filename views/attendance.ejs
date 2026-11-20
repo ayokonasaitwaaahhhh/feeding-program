@@ -1,0 +1,254 @@
+<%- include('partials/header', { title }) %>
+<%
+  const q = (s, d) => '/attendance?' + new URLSearchParams({ section: s, date: d }).toString();
+  const gl = (g) => (g === 'Kinder' ? t('common.kinder') : t('common.grade', { n: g }));
+  const OPTIONS = [
+    ['Present', 'att-present', '🍱 ' + t('att.present')],
+    ['Absent', 'att-absent', '❌ ' + t('att.absent')],
+    ['Excused', 'att-excused', '📝 ' + t('att.excused')],
+  ];
+  const sectionLabel = section ? gl(section.grade) + ' - ' + section.name + ' • ' + section.adviser : '';
+
+  // Mga estado ng save banner (ipapasa sa JavaScript sa ibaba)
+  const STATES = {
+    saved: {
+      icon: '✅',
+      title: flash.saved ? t('att.st_saved_now') : t('att.st_saved'),
+      sub: t('att.st_saved_sub'),
+      bar: t('att.bar_saved'),
+      btn: t('att.btn_saved'),
+    },
+    unsaved: {
+      icon: '⚠️',
+      title: t('att.st_unsaved'),
+      sub: t('att.st_unsaved_sub'),
+      bar: t('att.bar_unsaved'),
+      btn: t('att.save'),
+    },
+    dirty: {
+      icon: '✏️',
+      title: t('att.st_dirty'),
+      sub: t('att.st_dirty_sub'),
+      bar: t('att.bar_dirty'),
+      btn: t('att.btn_dirty'),
+    },
+  };
+%>
+
+<div class="welcome">
+  <span class="wave">✅</span>
+  <div class="flex-grow-1">
+    <h3><%= t('att.title') %></h3>
+    <div><%- t('att.subtitle', { p: '<strong>' + t('att.present') + '</strong>' }) %></div>
+  </div>
+</div>
+
+<% if (!cycle) { %>
+  <div class="alert alert-info rounded-4">
+    <%= t('att.no_cycle') %> <a href="/cycles"><%= t('att.make_cycle') %></a>
+  </div>
+<% } else if (sections.length === 0) { %>
+  <div class="alert alert-info rounded-4">
+    <%= t('att.no_section') %> <a href="/sections"><%= t('att.make_section') %></a>
+  </div>
+<% } else { %>
+
+  <div class="scope-bar mb-3">
+    <span class="scope-chip">🗓️ <%= cycle.name %></span>
+    <% if (dayInfo) { %>
+      <span class="scope-chip"><%- t('att.feeding_day', { n: '<strong>' + dayInfo.n + '</strong>', total: dayInfo.total }) %></span>
+    <% } %>
+  </div>
+
+  <% if (flash.cleared) { %><div class="alert alert-info rounded-4">🗑️ <%= t('att.cleared') %></div><% } %>
+  <% if (flash.error) { %><div class="alert alert-warning rounded-4"><%= flash.error %></div><% } %>
+
+  <div class="panel mb-4">
+    <form method="GET" action="/attendance" class="row g-3 align-items-end">
+      <div class="col-md-5">
+        <label class="form-label"><%= t('att.section') %></label>
+        <select name="section" class="form-select" onchange="this.form.submit()">
+          <% sections.forEach(s => { %>
+            <option value="<%= s._id %>" <%= String(s._id) === sectionId ? 'selected' : '' %>>
+              <%= gl(s.grade) %> - <%= s.name %> (<%= s.adviser %>)
+            </option>
+          <% }) %>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><%= t('att.date') %></label>
+        <input type="date" name="date" value="<%= date %>" min="<%= range.start %>" max="<%= range.max %>" class="form-control" onchange="this.form.submit()">
+      </div>
+      <div class="col-md-4 d-flex gap-2 flex-wrap">
+        <% if (prevDate) { %><a class="btn btn-outline-secondary rounded-pill" href="<%= q(sectionId, prevDate) %>"><%= t('att.prev') %></a><% } %>
+        <% if (nextDate) { %><a class="btn btn-outline-secondary rounded-pill" href="<%= q(sectionId, nextDate) %>"><%= t('att.next') %></a><% } %>
+      </div>
+    </form>
+
+       <a href="/gallery?upload=1&amp;kind=feeding&amp;section=<%= sectionId %>&amp;date=<%= date %>#upload" class="btn btn-sm btn-outline-success rounded-pill mt-2"><%= t('photo.from_att') %></a>
+
+    <% if (recent.length) { %>
+      <div class="mt-2">
+        <small class="text-muted me-2"><%= t('att.recent') %></small>
+        <% recent.forEach(r => { %>
+          <a href="<%= q(sectionId, r.date) %>"
+             class="day-chip <%= r.saved ? 'saved' : 'missing' %> <%= r.date === date ? 'current' : '' %>"
+             title="<%= r.saved ? t('att.chip_saved') : t('att.chip_missing') %>">
+            <strong><%= r.dow %></strong> <%= r.md %> <%= r.saved ? '✅' : '⚠️' %>
+          </a>
+        <% }) %>
+      </div>
+    <% } %>
+  </div>
+
+  <% if (dateError) { %>
+    <div class="alert alert-warning rounded-4">📅 <%= dateError %></div>
+
+  <% } else if (children.length === 0) { %>
+    <div class="panel">
+      <div class="empty text-center py-4">
+        <div class="empty-emoji">🦉</div>
+        <p class="mb-0"><%= t('att.no_children') %> <a href="/beneficiaries/new"><%= t('att.add_child') %></a></p>
+      </div>
+    </div>
+
+  <% } else { %>
+    <form method="POST" action="/attendance" id="attForm" data-saved="<%= hasSaved ? '1' : '0' %>" data-just-saved="<%= flash.saved ? '1' : '0' %>">
+      <input type="hidden" name="section" value="<%= sectionId %>">
+      <input type="hidden" name="date" value="<%= date %>">
+
+      <div id="statusBanner" class="save-banner" role="status" aria-live="polite">
+        <span class="sb-icon" id="sbIcon"></span>
+        <div class="sb-text">
+          <strong id="sbTitle"></strong>
+          <div id="sbSub"></div>
+        </div>
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-6 col-md-3"><div class="mini-stat ms-green"><span>🍱</span><h4 id="cPresent">0</h4><small><%= t('att.present') %></small></div></div>
+        <div class="col-6 col-md-3"><div class="mini-stat ms-red"><span>❌</span><h4 id="cAbsent">0</h4><small><%= t('att.absent') %></small></div></div>
+        <div class="col-6 col-md-3"><div class="mini-stat ms-orange"><span>📝</span><h4 id="cExcused">0</h4><small><%= t('att.excused') %></small></div></div>
+        <div class="col-6 col-md-3"><div class="mini-stat ms-blue"><span>📊</span><h4 id="cRate">0%</h4><small><%= t('att.today_rate') %></small></div></div>
+      </div>
+
+      <div class="panel">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+          <h5 class="mb-0">🧒 <%= sectionLabel %> (<%= children.length %>)</h5>
+          <button type="button" class="btn btn-sm btn-outline-success rounded-pill" onclick="setAll('Present')"><%= t('att.all_present') %></button>
+        </div>
+
+        <% children.forEach((c, i) => { %>
+          <% const st = saved[String(c._id)] || 'Present'; %>
+          <div class="att-row" style="animation-delay: <%= i * 0.03 %>s">
+            <span class="fs-2"><%- av(c, 'list') %></span>
+            <div class="flex-grow-1">
+              <strong><%= c.lastName %></strong>, <%= c.firstName %>
+              <% if (c.allergies) { %><span class="allergy">⚠️ <%= c.allergies %></span><% } %>
+            </div>
+            <div class="att-opts">
+              <% OPTIONS.forEach(([val, cls, label]) => { %>
+                <label class="att-opt <%= cls %>">
+                  <input type="radio" name="status_<%= c._id %>" value="<%= val %>" <%= st === val ? 'checked' : '' %>>
+                  <span><%= label %></span>
+                </label>
+              <% }) %>
+            </div>
+          </div>
+        <% }) %>
+
+        <div class="save-bar">
+          <div class="save-status" id="barStatus"></div>
+          <button class="btn btn-kid px-4" id="saveBtn"><%= t('att.save') %></button>
+        </div>
+      </div>
+    </form>
+
+    <% if (hasSaved) { %>
+      <form method="POST" action="/attendance/clear" class="mt-3" onsubmit="return confirm(<%- JSON.stringify(t('att.clear_confirm')) %>)">
+        <input type="hidden" name="section" value="<%= sectionId %>">
+        <input type="hidden" name="date" value="<%= date %>">
+        <button class="btn btn-sm btn-outline-danger rounded-pill"><%= t('att.clear') %></button>
+      </form>
+    <% } %>
+
+    <script>
+      const form = document.getElementById('attForm');
+      const wasSaved = form.dataset.saved === '1';
+      const STATES = <%- JSON.stringify(STATES) %>;
+
+      function snapshot() {
+        return Array.from(form.querySelectorAll('.att-row input:checked'))
+          .map((i) => i.name + '=' + i.value)
+          .join('|');
+      }
+      const initial = snapshot();
+      let submitting = false;
+
+      function recount() {
+        let p = 0, a = 0, e = 0;
+        form.querySelectorAll('.att-row input:checked').forEach((c) => {
+          if (c.value === 'Present') p++;
+          else if (c.value === 'Absent') a++;
+          else e++;
+        });
+        const total = p + a + e;
+        document.getElementById('cPresent').textContent = p;
+        document.getElementById('cAbsent').textContent = a;
+        document.getElementById('cExcused').textContent = e;
+        document.getElementById('cRate').textContent = (total ? Math.round((p / total) * 100) : 0) + '%';
+      }
+
+      function currentState() {
+        if (snapshot() !== initial) return 'dirty';
+        return wasSaved ? 'saved' : 'unsaved';
+      }
+
+      function render() {
+        const key = currentState();
+        const s = STATES[key];
+        document.getElementById('statusBanner').className = 'save-banner sb-' + key;
+        document.getElementById('sbIcon').textContent = s.icon;
+        document.getElementById('sbTitle').textContent = s.title;
+        document.getElementById('sbSub').textContent = s.sub;
+
+        const bar = document.getElementById('barStatus');
+        bar.className = 'save-status ss-' + key;
+        bar.textContent = s.bar;
+
+        const btn = document.getElementById('saveBtn');
+        btn.textContent = s.btn;
+        btn.classList.toggle('btn-pulse', key !== 'saved');
+      }
+
+      function setAll(value) {
+        form.querySelectorAll('.att-opt input[value="' + value + '"]').forEach((i) => (i.checked = true));
+        recount();
+        render();
+      }
+
+      form.querySelectorAll('.att-opt input').forEach((i) =>
+        i.addEventListener('change', () => {
+          recount();
+          render();
+        })
+      );
+
+      form.addEventListener('submit', () => (submitting = true));
+
+      // Babala ng browser kapag aalis ka na may binago na hindi pa na-save
+      window.addEventListener('beforeunload', (e) => {
+        if (!submitting && snapshot() !== initial) {
+          e.preventDefault();
+          e.returnValue = '';
+        }
+      });
+
+      recount();
+      render();
+    </script>
+  <% } %>
+
+<% } %>
+
+<%- include('partials/footer') %>

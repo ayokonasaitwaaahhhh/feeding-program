@@ -1,0 +1,89 @@
+<%
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const fmtD = (d) => new Date(d).toLocaleDateString(loc, { year: 'numeric', month: 'short', day: 'numeric' });
+  const slugS = (s) => s.toLowerCase().replace(/ /g, '-');
+  const sgn = (n) => (n > 0 ? '+' + n : String(n));
+  const PROG = { improved: ['⬆️', t('dash.prog_improved')], same: ['➡️', t('dash.prog_same')], declined: ['⬇️', t('dash.prog_declined')] };
+%>
+<div class="panel mb-4">
+  <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+    <h5 class="mb-0"><%= t('trk.title') %></h5>
+    <% if (cycle) { %>
+      <span class="scope-chip">🗓️ <%= cycle.name %></span>
+    <% } else { %>
+      <small class="text-muted"><%= t('trk.no_cycle') %> <a href="/cycles"><%= t('trk.create') %></a></small>
+    <% } %>
+  </div>
+
+  <% if (tracking.state === 'none') { %>
+    <div class="empty text-center py-3">
+      <div class="empty-emoji">📏</div>
+      <p class="mb-0"><%= t('trk.none') %></p>
+    </div>
+
+  <% } else if (tracking.state === 'baseline') { %>
+    <div class="empty text-center py-3">
+      <div class="empty-emoji">🌱</div>
+      <p class="mb-1"><strong><%= t('trk.baseline', { v: tracking.first.bmi }) %></strong>
+        <span class="pill pill-<%= slugS(tracking.first.status) %>"><%= t('status.' + tracking.first.status) %></span></p>
+      <p class="mb-0 small text-muted"><%= t('trk.need_followup') %></p>
+    </div>
+
+  <% } else { %>
+    <div class="row g-3 align-items-center">
+      <div class="col-lg-7">
+        <div class="bmi-journey">
+          <div class="text-center">
+            <small class="text-muted"><%= t('trk.first') %></small>
+            <div class="big"><%= tracking.first.bmi %></div>
+            <span class="pill pill-<%= slugS(tracking.first.status) %>"><%= t('status.' + tracking.first.status) %></span>
+          </div>
+          <div class="journey-arrow"><%= PROG[tracking.progress][0] %></div>
+          <div class="text-center">
+            <small class="text-muted"><%= t('trk.now') %></small>
+            <div class="big"><%= tracking.last.bmi %></div>
+            <span class="pill pill-<%= slugS(tracking.last.status) %>"><%= t('status.' + tracking.last.status) %></span>
+          </div>
+        </div>
+        <div class="text-center mt-2">
+          <span class="pill pill-<%= tracking.progress %>"><%= PROG[tracking.progress][1] %></span>
+          <strong class="ms-2">BMI <%= sgn(tracking.bmiChange) %></strong>
+          <span class="small text-muted ms-2"><%= t('trk.days_n', { d: tracking.days, n: tracking.count }) %></span>
+        </div>
+      </div>
+
+      <div class="col-lg-5">
+        <div class="small mb-1"><%= t('trk.toward') %></div>
+        <% if (tracking.towardNormal === null) { %>
+          <div class="text-muted small"><%= t('trk.na') %></div>
+        <% } else { %>
+          <div class="progress kid-progress mb-3">
+            <div class="progress-bar" style="width: <%= tracking.towardNormal %>%"><%= tracking.towardNormal %>%</div>
+          </div>
+        <% } %>
+        <div>
+          🎯 <%= t('trk.target') %> <strong><%= t('status.' + tracking.target) %></strong>
+          <% if (tracking.reached) { %>
+            <span class="pill pill-active ms-1"><%= t('trk.reached') %></span>
+          <% } else { %>
+            <span class="pill pill-wasted ms-1"><%= t('trk.not_reached') %></span>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  <% } %>
+
+  <% if (fu) { %>
+    <div class="followup <%= fu.overdue ? 'fu-overdue' : 'fu-ok' %> mt-3">
+      <% if (fu.never) { %>
+        <%= t('trk.fu_never') %>
+      <% } else if (fu.ended) { %>
+        <%= t('trk.fu_ended') %>
+      <% } else if (fu.overdue) { %>
+        ⏰ <strong><%= t('trk.fu_overdue_t') %></strong> <%= t('trk.fu_overdue_d', { d: fu.daysSince, e: fu.every }) %>
+      <% } else { %>
+        ✅ <%= t('trk.fu_next') %> <strong><%= fmtD(fu.dueDate) %></strong> <%= t('trk.fu_every', { e: fu.every }) %>
+      <% } %>
+    </div>
+  <% } %>
+</div>

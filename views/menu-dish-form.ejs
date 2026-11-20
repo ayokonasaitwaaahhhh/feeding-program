@@ -1,0 +1,115 @@
+<%- include('partials/header', { title }) %>
+<%
+  const v = (k, d = '') => (dish && dish[k] !== undefined && dish[k] !== null ? dish[k] : d);
+  const initialRows = (dish.ingredients || []).map((i) => ({
+    item: String(i.item && i.item._id ? i.item._id : i.item),
+    qty: i.qtyPerServing,
+  }));
+%>
+
+<div class="welcome">
+  <span class="wave"><%= isEdit ? '✏️' : '➕' %></span>
+  <div>
+    <h3><%= isEdit ? t('menu.form_edit') : t('menu.form_new') %></h3>
+    <div><%= t('menu.form_sub') %></div>
+  </div>
+</div>
+
+<% if (error) { %><div class="alert alert-warning rounded-4"><%= error %></div><% } %>
+
+<% if (items.length === 0) { %>
+  <div class="alert alert-info rounded-4">
+    <%= t('menu.no_items') %> <a href="/inventory/new"><%= t('menu.make_item') %></a>
+  </div>
+<% } %>
+
+<form method="POST" action="<%= action %>">
+  <div class="panel mb-4">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <label class="form-label"><%= t('menu.f_name') %></label>
+        <input name="name" value="<%= v('name') %>" class="form-control" placeholder="<%= t('menu.f_name_ph') %>" required>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><%= t('menu.f_type') %></label>
+        <select name="type" class="form-select">
+          <% TYPES.forEach((x) => { %><option value="<%= x %>" <%= v('type', 'Meal') === x ? 'selected' : '' %>><%= t('menu.type.' + x) %></option><% }) %>
+        </select>
+      </div>
+      <div class="col-md-3">
+        <label class="form-label"><%= t('menu.f_allergens') %></label>
+        <input name="allergens" value="<%= (dish.allergens || []).join(', ') %>" class="form-control" placeholder="itlog, hipon, gatas">
+      </div>
+      <div class="col-12"><small class="text-muted"><%= t('menu.f_allergens_hint') %></small></div>
+    </div>
+
+    <label class="form-label mt-3"><%= t('menu.f_emoji') %></label>
+    <div class="avatar-picker">
+      <% EMOJIS.forEach((e) => { %>
+        <label class="avatar-opt">
+          <input type="radio" name="emoji" value="<%= e %>" <%= v('emoji', EMOJIS[0]) === e ? 'checked' : '' %>>
+          <span><%= e %></span>
+        </label>
+      <% }) %>
+    </div>
+  </div>
+
+  <div class="panel mb-4">
+    <h5 class="mb-1"><%= t('menu.f_ing') %></h5>
+    <p class="text-muted small"><%= t('menu.f_ing_hint') %></p>
+    <div id="ingBox"></div>
+    <button type="button" id="addIng" class="btn btn-sm btn-outline-success rounded-pill mt-2"><%= t('menu.f_add_ing') %></button>
+
+    <div class="mt-3">
+      <label class="form-label"><%= t('menu.f_notes') %></label>
+      <input name="notes" value="<%= v('notes') %>" class="form-control" placeholder="<%= t('menu.f_notes_ph') %>">
+    </div>
+  </div>
+
+  <div class="d-flex gap-2">
+    <button class="btn btn-kid px-4"><%= t('common.save_btn') %></button>
+    <a href="/menu/dishes" class="btn btn-outline-secondary rounded-pill px-4"><%= t('menu.cancel') %></a>
+  </div>
+</form>
+
+<template id="ingTpl">
+  <div class="ing-row">
+    <select name="ing_item" class="form-select ing-item">
+      <option value=""><%= t('menu.f_choose_item') %></option>
+      <% items.forEach((i) => { %><option value="<%= i._id %>" data-unit="<%= i.unit %>"><%= i.name %> (<%= i.unit %>)</option><% }) %>
+    </select>
+    <input type="number" name="ing_qty" step="any" min="0.0001" class="form-control ing-qty" placeholder="<%= t('menu.f_qty') %>">
+    <span class="ing-unit text-muted"></span>
+    <button type="button" class="btn btn-sm btn-outline-danger rounded-pill ing-del">✖</button>
+  </div>
+</template>
+
+<script>
+  const box = document.getElementById('ingBox');
+  const tpl = document.getElementById('ingTpl');
+
+  function showUnit(row) {
+    const o = row.querySelector('.ing-item').selectedOptions[0];
+    row.querySelector('.ing-unit').textContent = o && o.dataset.unit ? o.dataset.unit + ' / serving' : '';
+  }
+  function addRow(itemId, qty) {
+    const node = tpl.content.firstElementChild.cloneNode(true);
+    if (itemId) node.querySelector('.ing-item').value = itemId;
+    if (qty) node.querySelector('.ing-qty').value = qty;
+    showUnit(node);
+    box.appendChild(node);
+  }
+
+  box.addEventListener('change', (e) => {
+    if (e.target.classList.contains('ing-item')) showUnit(e.target.closest('.ing-row'));
+  });
+  box.addEventListener('click', (e) => {
+    if (e.target.closest('.ing-del')) e.target.closest('.ing-row').remove();
+  });
+  document.getElementById('addIng').addEventListener('click', () => addRow());
+
+  const initial = <%- JSON.stringify(initialRows) %>;
+  (initial.length ? initial : [{}]).forEach((r) => addRow(r.item, r.qty));
+</script>
+
+<%- include('partials/footer') %>
