@@ -1,96 +1,113 @@
 const crypto = require('crypto');
+const User = require('../models/User');
 
-const COOKIE = 'fp_auth';
+const COOKIE = 'wn_auth';
 const MAX_AGE_MS = 12 * 60 * 60 * 1000;
 const WINDOW_MS = 15 * 60 * 1000;
 const MAX_FAILS = 8;
 
-// Naka-on lang ang gate kapag may APP_PASSWORD sa .env
-const enabled = () => !!process.env.APP_PASSWORD;
 const secret = () => process.env.SESSION_SECRET || '';
-
 const hmac = (s) => crypto.createHmac('sha256', secret()).update(s).digest('hex');
-const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
 
-// Itigil ang pag-start kung naka-on ang gate pero mahina ang SESSION_SECRET
 function checkConfig() {
-  if (enabled() && secret().length < 16) {
-    throw new Error('Ilagay sa .env ang SESSION_SECRET na hindi bababa sa 16 na character kapag may APP_PASSWORD.');
-  }
+  if (secret().length < 16) throw new Error('Ilagay sa .env ang SESSION_SECRET (hindi bababa sa 16 na character).');
 }
 
-function makeToken() {
-  const exp = String(Date.now() + MAX_AGE_MS);
-  return `${exp}.${hmac(exp)}`;
+// ---------- Password (scrypt; walang dagdag na package) ----------
+function hashPassword(pw) {
+  const salt = crypto.randomBytes(16);
+  return `${salt.toString('hex')}:${crypto.scryptSync(String(pw), salt, 64).toString('hex')}`;
 }
-
-function validToken(tok) {
-  if (!tok || typeof tok !== 'string') return false;
-  const [exp, sig] = tok.split('.');
-  if (!exp || !sig) return false;
-  const a = Buffer.from(sig);
-  const b = Buffer.from(hmac(exp));
-  return a.length === b.length && crypto.timingSafeEqual(a, b) && Number(exp) > Date.now();
-}
-
-function cookies(req) {
-  const out = {};
-  String(req.headers.cookie || '')
-    .split(';')
-    .forEach((p) => {
-      const i = p.indexOf('=');
-      if (i > 0) out[p.slice(0, i).trim()] = p.slice(i + 1).trim();
-    });
-  return out;
-}
-
-const isAuthed = (req) => validToken(cookies(req)[COOKIE]);
-const passwordOk = (input) => crypto.timingSafeEqual(sha(input), sha(process.env.APP_PASSWORD || ''));
-
-function safeNext(v) {
-  const s = String(v || '');
-  return s.startsWith('/') && !s.startsWith('//') && !/[\\\r\n]/.test(s) ? s : '/';
-}
-
-// Limitasyon sa maling subok (kada IP)
-const fails = new Map();
-function blocked(ip) {
-  const f = fails.get(ip);
-  if (!f) return false;
-  if (Date.now() - f.first > WINDOW_MS) {
-    fails.delete(ip);
+function verifyPassword(pw, stored) {
+  try {
+    const [s, h] = String(stored).split(':');
+    const a = crypto.scryptSync(String(pw), Buffer.from(s, 'hex'), 64);
+    const b = Buffer.from(h, 'hex');
+    return a.length === b.length && crypto.timingSafeEqual(a, b);
+  } catch (e) {
     return false;
   }
-  return f.n >= MAX_FAILS;
 }
-function recordFail(ip) {
-  const f = fails.get(ip);
-  if (!f || Date.now() - f.first > WINDOW_MS) fails.set(ip, { n: 1, first: Date.now() });
-  else f.n++;
-}
-const clearFails = (ip) => fails.delete(ip);
+const DUMMY = hashPassword('dummy-password'); // para pantay ang oras ng sagot kahit walang user
 
-function setCookie(req, res) {
-  const secure = req.secure ? '; Secure' : '';
-  res.append(
-    'Set-Cookie',
-    `${COOKIE}=${makeToken()}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE_MS / 1000}${secure}`
-  );
+// ---------- Session cookie (naka-sign) ----------
+function makeToken(userId) {
+  const body = `${userId}.${Date.now() + MAX_AGE_MS}`;
+  return `${body}.${hmac(body)}`;
+}
+function readToken(tok) {
+  const p = String(tok || '').split('.');
+  if (p.length !== 3) return null;
+  const [id, exp, sig] = p;
+  const a = Buffer.from(sig);
+  const b = Buffer.from(hmac(`${id}.${exp}`));
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b) || Number(exp) <= Date.now()) return null;
+  return /^[a-f0-9]{24}$/.test(id) ? id : null;
+}
+function cookies(req) {
+  const out = {};
+  String(req.headers.cookie || '').split(';').forEach((c) => {
+    const i = c.indexOf('=');
+    if (i > 0) out[c.slice(0, i).trim()] = c.slice(i + 1).trim();
+  });
+  return out;
+}
+function setCookie(req, res, userId) {
+  res.append('Set-Cookie', `${COOKIE}=${makeToken(userId)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE_MS / 1000}${req.secure ? '; Secure' : ''}`);
+}
+const clearCookie = (res) => res.append('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
+
+async function loadUser(req, res, next) {
+  try {
+    const id = readToken(cookies(req)[COOKIE]);
+    const u = id ? await User.findById(id) : null;
+    if (u && u.isActive) req.user = u;
+    res.locals.user = req.user || null;
+    next();
+  } catch (e) {
+    next(e);
+  }
 }
 
-function clearCookie(res) {
-  res.append('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
-}
-
-// Harang sa lahat ng page maliban sa /login at /healthz
 function gate(req, res, next) {
-  if (!enabled() || req.path === '/login' || req.path === '/healthz') return next();
-  if (isAuthed(req)) return next();
+  if (req.user || req.path === '/login' || req.path === '/healthz') return next();
   if (req.method === 'GET') return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
   res.status(401).type('text').send('Login required');
 }
 
+const safeNext = (v) => {
+  const s = String(v || '');
+  return s.startsWith('/') && !s.startsWith('//') && !/[\\\r\n]/.test(s) ? s : '/';
+};
+
+// ---------- Limitasyon sa maling subok ----------
+const fails = new Map();
+function blocked(key) {
+  const f = fails.get(key);
+  if (!f) return false;
+  if (Date.now() - f.first > WINDOW_MS) { fails.delete(key); return false; }
+  return f.n >= MAX_FAILS;
+}
+function recordFail(key) {
+  const f = fails.get(key);
+  if (!f || Date.now() - f.first > WINDOW_MS) fails.set(key, { n: 1, first: Date.now() });
+  else f.n++;
+}
+const clearFails = (key) => fails.delete(key);
+
+// ---------- Unang Admin (isang beses lang, kapag walang user) ----------
+async function ensureAdmin() {
+  if (await User.countDocuments()) return;
+  const pw = process.env.ADMIN_PASSWORD || process.env.APP_PASSWORD;
+  if (!pw || pw.length < 8) {
+    throw new Error('Wala pang user. Ilagay sa .env ang ADMIN_PASSWORD (hindi bababa sa 8 na character).');
+  }
+  const username = (process.env.ADMIN_USERNAME || 'admin').toLowerCase();
+  await User.create({ username, name: 'Administrator', role: 'admin', passwordHash: hashPassword(pw) });
+  console.log(`✅ Nagawa ang unang Admin: ${username}`);
+}
+
 module.exports = {
-  enabled, checkConfig, isAuthed, passwordOk, safeNext,
-  blocked, recordFail, clearFails, setCookie, clearCookie, gate,
+  checkConfig, hashPassword, verifyPassword, DUMMY, setCookie, clearCookie,
+  loadUser, gate, safeNext, blocked, recordFail, clearFails, ensureAdmin,
 };

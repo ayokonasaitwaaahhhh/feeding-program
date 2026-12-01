@@ -1,16 +1,7 @@
   </main>
 </div>
 
-<%
-  const EVAL_F = ['f1', 'f2', 'f3', 'f4', 'f5', 'f6', 'f7', 'f8'];
-  const EVAL_U = ['u1', 'u2', 'u3', 'u4', 'u5', 'u6', 'u7', 'u8'];
-  const evalRow = (k) => k;
-%>
-
-<!-- Tab sa kanang gilid: bukas ang evaluation form mula sa kahit anong page -->
-<button type="button" class="eval-tab" data-bs-toggle="modal" data-bs-target="#evalModal" title="<%= t('eval.tab') %>">
-  📝 <span><%= t('eval.tab') %></span>
-</button>
+<button type="button" class="eval-tab" data-bs-toggle="modal" data-bs-target="#evalModal" title="<%= t('eval.tab') %>">📝 <span><%= t('eval.tab') %></span></button>
 
 <div class="modal fade" id="evalModal" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-xl modal-dialog-scrollable">
@@ -29,61 +20,38 @@
 
         <div id="evalBody">
           <p><%= t('eval.intro') %></p>
-          <div class="eval-scale">
-            <% [5, 4, 3, 2, 1].forEach((n) => { %><span><%= t('eval.s' + n) %></span><% }) %>
-          </div>
+          <div class="eval-scale"><% [5, 4, 3, 2, 1].forEach((n) => { %><span><%= t('eval.s' + n) %></span><% }) %></div>
 
           <div class="row g-3 mb-3">
             <div class="col-md-5">
               <label class="form-label"><%= t('eval.role') %></label>
               <select name="role" class="form-select">
                 <option value=""><%= t('eval.role_choose') %></option>
-                <% ['Teacher', 'Coordinator', 'Head', 'Other'].forEach((r) => { %>
-                  <option value="<%= r %>"><%= t('eval.role_' + r.toLowerCase()) %></option>
-                <% }) %>
+                <% ['Teacher', 'Coordinator', 'Head', 'Expert', 'Other'].forEach((r) => { %><option value="<%= r %>"><%= t('eval.role_' + r.toLowerCase()) %></option><% }) %>
               </select>
             </div>
-            <div class="col-md-7">
-              <label class="form-label"><%= t('eval.name') %></label>
-              <input name="who" class="form-control" maxlength="80">
-            </div>
+            <div class="col-md-7"><label class="form-label"><%= t('eval.name') %></label><input name="who" class="form-control" maxlength="80"></div>
           </div>
 
-          <h6 class="mt-4"><%= t('eval.sec_func') %></h6>
-          <% EVAL_F.forEach((k) => { %>
-            <div class="eval-row" data-key="<%= k %>">
-              <div class="eval-q"><span class="eval-code"><%= k.toUpperCase() %></span> <%= t('eval.' + k) %></div>
-              <div class="eval-rate">
-                <% [5, 4, 3, 2, 1].forEach((n) => { %>
-                  <label><input type="radio" name="r_<%= k %>" value="<%= n %>"><span><%= n %></span></label>
-                <% }) %>
+          <% evalCats.forEach((cat) => { %>
+            <h6 class="mt-4"><%= cat.id %>. <%= t('eval.cat' + cat.id) %></h6>
+            <% cat.keys.forEach((k, i) => { %>
+              <div class="eval-row" data-key="<%= k %>">
+                <div class="eval-q"><span class="eval-code"><%= cat.id %>.<%= i + 1 %></span> <%= t('eval.' + k) %></div>
+                <div class="eval-rate">
+                  <% [5, 4, 3, 2, 1].forEach((n) => { %><label><input type="radio" name="r_<%= k %>" value="<%= n %>"><span><%= n %></span></label><% }) %>
+                </div>
               </div>
-            </div>
+            <% }) %>
           <% }) %>
 
-          <h6 class="mt-4"><%= t('eval.sec_use') %></h6>
-          <% EVAL_U.forEach((k) => { %>
-            <div class="eval-row" data-key="<%= k %>">
-              <div class="eval-q"><span class="eval-code"><%= k.toUpperCase() %></span> <%= t('eval.' + k) %></div>
-              <div class="eval-rate">
-                <% [5, 4, 3, 2, 1].forEach((n) => { %>
-                  <label><input type="radio" name="r_<%= k %>" value="<%= n %>"><span><%= n %></span></label>
-                <% }) %>
-              </div>
-            </div>
-          <% }) %>
-
-          <div class="mt-4">
-            <label class="form-label"><%= t('eval.comment') %></label>
-            <textarea name="comment" rows="3" maxlength="500" class="form-control"></textarea>
-          </div>
-
+          <div class="mt-4"><label class="form-label"><%= t('eval.comment') %></label><textarea name="comment" rows="3" maxlength="500" class="form-control"></textarea></div>
           <div id="evalError" class="alert alert-warning mt-3 d-none"></div>
         </div>
       </div>
 
       <div class="modal-footer justify-content-between">
-        <a href="/evaluations" class="small"><%= t('eval.results') %></a>
+        <% if (can('/evaluations')) { %><a href="/evaluations" class="small"><%= t('eval.results') %></a><% } else { %><span></span><% } %>
         <div class="d-flex gap-2">
           <button type="button" class="btn btn-outline-secondary rounded-pill" data-bs-dismiss="modal"><%= t('eval.close') %></button>
           <button type="submit" id="evalSubmit" class="btn btn-kid"><%= t('eval.submit') %></button>
@@ -99,7 +67,7 @@
   (function () {
     const form = document.getElementById('evalForm');
     if (!form) return;
-    const KEYS = <%- JSON.stringify([...EVAL_F, ...EVAL_U]) %>;
+    const KEYS = <%- JSON.stringify(evalCats.flatMap((c) => c.keys)) %>;
     const err = document.getElementById('evalError');
     const body = document.getElementById('evalBody');
     const done = document.getElementById('evalDone');
@@ -110,62 +78,42 @@
       err.classList.add('d-none');
       const ratings = {};
       let missing = false;
-
       KEYS.forEach((k) => {
         const c = form.querySelector('input[name="r_' + k + '"]:checked');
         const row = form.querySelector('.eval-row[data-key="' + k + '"]');
-        if (c) {
-          ratings[k] = Number(c.value);
-          row.classList.remove('missing');
-        } else {
-          missing = true;
-          row.classList.add('missing');
-        }
+        if (c) { ratings[k] = Number(c.value); row.classList.remove('missing'); }
+        else { missing = true; row.classList.add('missing'); }
       });
       const role = form.elements.role.value;
       if (!role) missing = true;
-
       if (missing) {
         err.textContent = <%- JSON.stringify(t('eval.err_incomplete')) %>;
         err.classList.remove('d-none');
-        err.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        const first = form.querySelector('.eval-row.missing');
+        (first || err).scrollIntoView({ behavior: 'smooth', block: 'center' });
         return;
       }
-
       btn.disabled = true;
       try {
         const res = await fetch('/evaluations', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            role,
-            name: form.elements.who.value,
-            comment: form.elements.comment.value,
-            ratings,
-          }),
+          body: JSON.stringify({ role, name: form.elements.who.value, comment: form.elements.comment.value, ratings }),
         });
         const data = await res.json();
         if (!res.ok || !data.ok) throw new Error(data.error || 'Error');
-        body.classList.add('d-none');
-        done.classList.remove('d-none');
-        btn.classList.add('d-none');
+        body.classList.add('d-none'); done.classList.remove('d-none'); btn.classList.add('d-none');
         if (window.confetti) window.confetti(window.innerWidth / 2, window.innerHeight / 3, 60);
       } catch (ex) {
-        err.textContent = ex.message;
-        err.classList.remove('d-none');
-        btn.disabled = false;
+        err.textContent = ex.message; err.classList.remove('d-none'); btn.disabled = false;
       }
     });
 
-    // Pagkasara ng modal: ibalik sa blangkong form para sa susunod na sasagot
     document.getElementById('evalModal').addEventListener('hidden.bs.modal', () => {
       form.reset();
       form.querySelectorAll('.eval-row.missing').forEach((r) => r.classList.remove('missing'));
-      err.classList.add('d-none');
-      body.classList.remove('d-none');
-      done.classList.add('d-none');
-      btn.classList.remove('d-none');
-      btn.disabled = false;
+      err.classList.add('d-none'); body.classList.remove('d-none'); done.classList.add('d-none');
+      btn.classList.remove('d-none'); btn.disabled = false;
     });
   })();
 </script>

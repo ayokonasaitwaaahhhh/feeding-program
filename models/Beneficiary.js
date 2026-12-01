@@ -50,4 +50,21 @@ beneficiarySchema.pre('validate', function () {
   this.lastMeasuredAt = times.length ? new Date(Math.max(...times)) : undefined;
 });
 
+// Teacher: sariling section lang ang makikita at magagawa
+const { teacherScope } = require('../utils/scope');
+beneficiarySchema.pre(['find', 'findOne', 'countDocuments', 'distinct'], function () {
+  const sc = teacherScope();
+  if (sc) this.and([{ section: { $in: sc.sectionIds } }]);
+});
+beneficiarySchema.pre('aggregate', function () {
+  const sc = teacherScope();
+  if (sc) this.pipeline().unshift({ $match: { section: { $in: sc.sectionIds } } });
+});
+beneficiarySchema.pre('validate', function () {
+  const sc = teacherScope();
+  if (sc && !sc.sectionIds.some((id) => String(id) === String(this.section))) {
+    throw new Error('This section is not assigned to you.');
+  }
+});
+
 module.exports = mongoose.model('Beneficiary', beneficiarySchema);

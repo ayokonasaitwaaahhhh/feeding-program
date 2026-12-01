@@ -1,0 +1,70 @@
+module.exports = {
+  taglish: {
+    'eval.role_expert': 'IT Expert / Developer',
+    'eval.cat1': 'Functionality',
+    'eval.cat2': 'Performance Efficiency',
+    'eval.cat3': 'Compatibility',
+    'eval.cat4': 'Usability',
+    'eval.cat5': 'Reliability',
+    'eval.cat6': 'Security',
+    'eval.cat7': 'Maintainability',
+    'eval.cat8': 'Portability',
+    'eval.cat9': 'Safety',
+
+    'eval.c1q1': 'The system records and manages beneficiary information (grade, section, guardian, allergies) correctly.',
+    'eval.c1q2': 'The menu, feeding schedule, and attendance modules work as expected.',
+    'eval.c1q3': 'The inventory module correctly tracks stock-in, stock-out, remaining stock, and expiry dates.',
+    'eval.c1q4': 'The system correctly computes BMI and nutritional status and shows each child\'s improvement.',
+    'eval.c1q5': 'The system produces complete and useful feeding, nutrition, and inventory reports.',
+
+    'eval.c2q1': 'Pages load quickly during normal use.',
+    'eval.c2q2': 'The system responds quickly when I save, search, or filter records.',
+    'eval.c2q3': 'Reports and charts appear within an acceptable time.',
+    'eval.c2q4': 'Uploading photos does not noticeably slow down the system.',
+    'eval.c2q5': 'The system runs smoothly on my device and internet connection.',
+
+    'eval.c3q1': 'The system works well on the web browser I use.',
+    'eval.c3q2': 'The system displays properly on different screen sizes (computer, tablet, phone).',
+    'eval.c3q3': 'Exported files (CSV) can be opened in other programs such as Excel.',
+    'eval.c3q4': 'The system accepts the photo formats I normally use (JPG, PNG).',
+    'eval.c3q5': 'I can use the system without installing extra software.',
+
+    'eval.c4q1': 'The system is easy to learn.',
+    'eval.c4q2': 'The menus, buttons, and labels are clear and easy to understand.',
+    'eval.c4q3': 'I can finish common tasks (e.g., recording attendance) in a few steps.',
+    'eval.c4q4': 'The design is pleasant, and the language options (Taglish, English, Filipino) are helpful.',
+    'eval.c4q5': 'The confirmations, warnings, and error messages help me know what to do.',
+
+    'eval.c5q1': 'The system works without errors or unexpected crashes.',
+    'eval.c5q2': 'The records I save stay correct and complete.',
+    'eval.c5q3': 'The system prevents duplicate or invalid entries (e.g., double attendance, expired stock-in).',
+    'eval.c5q4': 'The system is available whenever I need it.',
+    'eval.c5q5': 'I can easily correct mistakes (edit or delete wrong entries).',
+
+    'eval.c6q1': 'Only users with an account can access the system.',
+    'eval.c6q2': 'Each role (Admin, Head Feeding Coordinator, Teacher) can only see and do what it is allowed to.',
+    'eval.c6q3': 'Children\'s personal data and photos are protected (e.g., parental consent, restricted access).',
+    'eval.c6q4': 'Passwords and sessions are handled safely (e.g., login required, automatic logout).',
+    'eval.c6q5': 'Important actions, such as deleting records, are limited to authorized users.',
+
+    'eval.c7q1': 'The system is organized into clear modules (e.g., beneficiaries, attendance, inventory).',
+    'eval.c7q2': 'New items, dishes, sections, or users can be added without technical help.',
+    'eval.c7q3': 'Settings (language, school information) can be changed easily.',
+    'eval.c7q4': 'Problems can be identified and corrected easily.',
+    'eval.c7q5': 'The system can be updated without losing existing data.',
+
+    'eval.c8q1': 'The system can be used on different devices (laptop, tablet, phone).',
+    'eval.c8q2': 'The system works on different operating systems (Windows, Android, iOS).',
+    'eval.c8q3': 'The system can be accessed online from any place with internet.',
+    'eval.c8q4': 'The system\'s data can be exported or backed up.',
+    'eval.c8q5': 'The system can be moved to another server or host with little change.',
+
+    'eval.c9q1': 'The system warns about allergies when planning meals.',
+    'eval.c9q2': 'The system flags children who need attention (e.g., severely wasted, missing guardian contact).',
+    'eval.c9q3': 'The system warns about low stock and expiring or expired food.',
+    'eval.c9q4': 'The system prevents the use of expired food in stock-out.',
+    'eval.c9q5': 'The system helps protect children through nutrition monitoring and parental consent for photos.',
+
+    'eval.r_by_cat': 'Mean per category',
+  },
+};

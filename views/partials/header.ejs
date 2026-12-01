@@ -1,18 +1,11 @@
 <%
-  const NAV = {
-    Dashboard: 'dashboard',
-    Sections: 'sections',
-    Beneficiaries: 'beneficiaries',
-    'Feeding Cycle': 'cycle',
-    Menu: 'menu',
-    Attendance: 'attendance',
-    Inventory: 'inventory',
-    Gallery: 'gallery',
-    Reports: 'reports',
-    Settings: 'settings',
-    Evaluations: 'evaluations',
-  };
-  const on = (k) => (NAV[title] === k ? 'active' : '');
+  const NAV = { Dashboard: 'dashboard', Sections: 'sections', Beneficiaries: 'beneficiaries', 'Feeding Cycle': 'cycle', Menu: 'menu', Attendance: 'attendance', Inventory: 'inventory', Gallery: 'gallery', Reports: 'reports', Users: 'users', Evaluations: 'evaluations', Settings: 'settings' };
+  const ITEMS = [
+    ['dashboard', '/', '🏫'], ['sections', '/sections', '👩‍🏫'], ['beneficiaries', '/beneficiaries', '🧒'],
+    ['cycle', '/cycles', '🗓️'], ['menu', '/menu', '🍽️'], ['attendance', '/attendance', '✅'],
+    ['inventory', '/inventory', '🥕'], ['gallery', '/gallery', '🖼️'], ['reports', '/reports', '📒'],
+    ['users', '/users', '👥'], ['evaluations', '/evaluations', '📊'], ['settings', '/settings', '⚙️'],
+  ];
 -%>
 <!DOCTYPE html>
 <html lang="<%= langCode %>" data-fx="<%= fx %>">
@@ -27,7 +20,7 @@
   <link href="/css/fx.css" rel="stylesheet">
   <link href="/css/extra.css" rel="stylesheet">
 </head>
-<body>
+<body class="role-<%= user ? user.role : 'guest' %>">
 
 <div class="cloud c1">☁️</div>
 <div class="cloud c2">☁️</div>
@@ -42,20 +35,13 @@
       <% if (settings.schoolName) { %><div class="school-name">🏫 <%= settings.schoolName %></div><% } %>
     </div>
     <ul class="nav flex-column gap-2">
-      <li><a class="nav-link <%= on('dashboard') %>" href="/"><span class="ico">🏫</span><%= t('nav.dashboard') %></a></li>
-      <li><a class="nav-link <%= on('sections') %>" href="/sections"><span class="ico">👩‍🏫</span><%= t('nav.sections') %></a></li>
-      <li><a class="nav-link <%= on('beneficiaries') %>" href="/beneficiaries"><span class="ico">🧒</span><%= t('nav.beneficiaries') %></a></li>
-      <li><a class="nav-link <%= on('cycle') %>" href="/cycles"><span class="ico">🗓️</span><%= t('nav.cycle') %></a></li>
-      <li><a class="nav-link <%= on('menu') %>" href="/menu"><span class="ico">🍽️</span><%= t('nav.menu') %></a></li>
-      <li><a class="nav-link <%= on('attendance') %>" href="/attendance"><span class="ico">✅</span><%= t('nav.attendance') %></a></li>
-      <li><a class="nav-link <%= on('inventory') %>" href="/inventory"><span class="ico">🥕</span><%= t('nav.inventory') %></a></li>
-      <li><a class="nav-link <%= on('gallery') %>" href="/gallery"><span class="ico">🖼️</span><%= t('nav.gallery') %></a></li>
-      <li><a class="nav-link <%= on('reports') %>" href="/reports"><span class="ico">📒</span><%= t('nav.reports') %></a></li>
-      <li><a class="nav-link <%= on('settings') %>" href="/settings"><span class="ico">⚙️</span><%= t('nav.settings') %></a></li>
-      <% if (authOn) { %>
-        <li><a class="nav-link" href="/logout"><span class="ico">🚪</span><%= t('login.logout') %></a></li>
-      <% } %>
+      <% ITEMS.forEach(([key, href, ico]) => { %>
+        <% if (can(href)) { %>
+          <li><a class="nav-link <%= NAV[title] === key ? 'active' : '' %>" href="<%= href %>"><span class="ico"><%= ico %></span><%= t('nav.' + key) %></a></li>
+        <% } %>
+      <% }) %>
+      <li><a class="nav-link" href="/logout"><span class="ico">🚪</span><%= t('login.logout') %></a></li>
     </ul>
-    <div class="side-chars">🍌 🥛 🍞</div>
+    <% if (user) { %><div class="user-chip">👤 <%= user.name %><br><small><%= t('role.' + user.role) %></small></div><% } %>
   </nav>
   <main class="flex-grow-1 p-4 content">

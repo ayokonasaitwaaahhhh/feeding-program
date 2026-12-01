@@ -143,3 +143,17 @@
 .login-wrap { min-height: 100vh; display: grid; place-items: center; padding: 20px; position: relative; z-index: 1; }
 .login-card { width: 100%; max-width: 420px; text-align: center; }
 .login-card .mascot { font-size: 72px; }
+
+/* ===== Roles ===== */
+.user-chip { margin-top: 14px; padding: 8px 12px; border-radius: 16px; background: rgba(255, 255, 255, .25); color: #fff; font-size: .9rem; }
+.role-teacher .col-md-6:has(> a[href^="/inventory"]),
+.role-teacher .panel:has(a[href="/inventory"]),
+.role-teacher .stock-line,
+.role-teacher a[href*="kind=item"],
+.role-teacher a[href*="kind=batch"],
+.role-teacher form[action="/cycles"],
+.role-teacher form[action^="/cycles/"],
+.role-teacher form[action^="/menu"],
+.role-teacher a[href^="/menu/dishes/"],
+.role-teacher form[action^="/photos/"][action$="/delete"],
+.role-teacher form[action^="/beneficiaries/"][action$="/delete"]:not([action*="/measurements/"]) { display: none !important; }

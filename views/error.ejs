@@ -2,7 +2,7 @@
 
 <div class="panel text-center py-5">
   <div class="empty-emoji">🦉</div>
-  <h4 class="mt-2"><%= code === 404 ? t('err.404') : t('err.500') %></h4>
+  <h4 class="mt-2"><%= t('err.' + code) %></h4>
   <a href="/" class="btn btn-kid mt-3"><%= t('err.home') %></a>
 </div>
 

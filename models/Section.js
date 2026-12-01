@@ -11,4 +11,10 @@ const sectionSchema = new mongoose.Schema(
 
 sectionSchema.index({ grade: 1, name: 1 }, { unique: true });
 
+const { teacherScope } = require('../utils/scope');
+sectionSchema.pre(['find', 'findOne', 'countDocuments', 'distinct'], function () {
+  const sc = teacherScope();
+  if (sc) this.and([{ _id: { $in: sc.sectionIds } }]);
+});
+
 module.exports = mongoose.model('Section', sectionSchema);

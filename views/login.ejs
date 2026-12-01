@@ -18,7 +18,8 @@
     <p class="text-muted"><%= t('login.sub') %></p>
     <% if (error) { %><div class="alert alert-warning rounded-4"><%= error %></div><% } %>
     <input type="hidden" name="next" value="<%= dest %>">
-    <input type="password" name="password" class="form-control mb-3" placeholder="<%= t('login.password') %>" autofocus required>
+    <input name="username" value="<%= username %>" class="form-control mb-2" placeholder="<%= t('login.username') %>" autocomplete="username" autofocus required>
+    <input type="password" name="password" class="form-control mb-3" placeholder="<%= t('login.password') %>" autocomplete="current-password" required>
     <button class="btn btn-kid w-100"><%= t('login.btn') %></button>
   </form>
 </div>

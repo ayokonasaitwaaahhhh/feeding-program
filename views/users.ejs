@@ -1,0 +1,47 @@
+<%- include('partials/header', { title }) %>
+<%
+  const loc = lang === 'fil' ? 'fil-PH' : 'en-PH';
+  const gl = (g) => (g === 'Kinder' ? t('common.kinder') : t('common.grade', { n: g }));
+  const PILL = { admin: 'pill-completed', coordinator: 'pill-transferred', teacher: 'pill-active' };
+%>
+<div class="welcome">
+  <span class="wave">👥</span>
+  <div class="flex-grow-1"><h3><%= t('users.title') %></h3><div><%= t('users.subtitle') %></div></div>
+  <a href="/users/new" class="btn btn-kid"><%= t('users.add') %></a>
+</div>
+
+<% if (ok) { %><div class="alert alert-success rounded-4"><%= t('users.saved') %></div><% } %>
+<% if (error) { %><div class="alert alert-warning rounded-4"><%= error %></div><% } %>
+
+<div class="panel">
+  <div class="table-responsive">
+    <table class="table kid-table align-middle">
+      <thead><tr><th><%= t('users.th_name') %></th><th><%= t('users.th_role') %></th><th><%= t('users.th_sections') %></th><th><%= t('users.th_status') %></th><th><%= t('users.th_last') %></th><th></th></tr></thead>
+      <tbody>
+        <% list.forEach((u) => { %>
+          <tr>
+            <td><strong><%= u.name %></strong><div class="small text-muted">@<%= u.username %></div></td>
+            <td><span class="pill <%= PILL[u.role] %>"><%= t('role.' + u.role) %></span></td>
+            <td style="white-space: normal;">
+              <% if (u.role === 'teacher') { %>
+                <%= u.sections.length ? u.sections.map((s) => gl(s.grade) + ' - ' + s.name).join(', ') : '—' %>
+              <% } else { %><span class="text-muted"><%= t('users.all_sections') %></span><% } %>
+            </td>
+            <td><span class="pill <%= u.isActive ? 'pill-active' : 'pill-not-assessed' %>"><%= u.isActive ? t('users.active') : t('users.inactive') %></span></td>
+            <td><%= u.lastLoginAt ? new Date(u.lastLoginAt).toLocaleDateString(loc, { month: 'short', day: 'numeric', year: 'numeric' }) : t('users.never') %></td>
+            <td class="text-nowrap">
+              <a href="/users/<%= u._id %>/edit" class="btn btn-sm btn-outline-success rounded-pill">✏️</a>
+              <% if (String(u._id) !== String(user._id)) { %>
+                <form method="POST" action="/users/<%= u._id %>/delete" class="d-inline" onsubmit="return confirm(<%- JSON.stringify(t('users.confirm_delete')) %>)">
+                  <button class="btn btn-sm btn-outline-danger rounded-pill">🗑️</button>
+                </form>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<%- include('partials/footer') %>
