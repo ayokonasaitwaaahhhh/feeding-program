@@ -2,7 +2,7 @@
 module.exports = {
   // ===================== TAGLISH (default) =====================
   taglish: {
-    'app.name': 'Feeding Program',
+        'app.name': 'WellNest',
     'app.tagline': 'Kain tayo, mga bata!',
 
     'nav.dashboard': 'Dashboard',
@@ -135,7 +135,7 @@ module.exports = {
 
   // ===================== ENGLISH =====================
   en: {
-    'app.name': 'Feeding Program',
+        'app.name': 'WellNest',
     'app.tagline': "Let's eat, kids!",
 
     'nav.dashboard': 'Dashboard',

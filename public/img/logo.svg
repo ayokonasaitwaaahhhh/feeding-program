@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" width="64" height="64" role="img" aria-label="WellNest">
+  <defs>
+    <linearGradient id="wnBg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#fffbe3"/>
+      <stop offset="1" stop-color="#ffe9a0"/>
+    </linearGradient>
+    <linearGradient id="wnLeaf" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#8be39c"/>
+      <stop offset="1" stop-color="#2fa65a"/>
+    </linearGradient>
+    <linearGradient id="wnNest" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#d49a55"/>
+      <stop offset="1" stop-color="#9a5f2a"/>
+    </linearGradient>
+  </defs>
+  <circle cx="32" cy="32" r="30.5" fill="url(#wnBg)" stroke="#ffffff" stroke-width="3"/>
+  <path d="M32 30 L32 15" stroke="#2fa65a" stroke-width="3" stroke-linecap="round" fill="none"/>
+  <path d="M32 20 C23 20 18.5 15 18.5 9.5 C27 9.5 32 13 32 20 Z" fill="url(#wnLeaf)"/>
+  <path d="M32 24 C41 24 45.5 19 45.5 13.5 C37 13.5 32 17 32 24 Z" fill="#2fa65a"/>
+  <ellipse cx="23" cy="35" rx="5.4" ry="6.8" fill="#ffffff" stroke="#efdcae" stroke-width="1.2"/>
+  <ellipse cx="41" cy="35" rx="5.4" ry="6.8" fill="#ffb7c5"/>
+  <ellipse cx="32" cy="33" rx="6" ry="7.4" fill="#ffd23f"/>
+  <path d="M12 37 C14 36.2 20 38.5 32 38.5 C44 38.5 50 36.2 52 37 C53 52 44 58 32 58 C20 58 11 52 12 37 Z" fill="url(#wnNest)"/>
+  <g fill="none" stroke-linecap="round">
+    <path d="M13 41 C22 45 42 45 51 41" stroke="#e8b878" stroke-width="2"/>
+    <path d="M14 46 C23 50 41 50 50 46" stroke="#e8b878" stroke-width="2"/>
+    <path d="M18 51.5 C26 54.5 38 54.5 46 51.5" stroke="#e8b878" stroke-width="1.8"/>
+    <path d="M20 38 C22 45 24 52 27 57" stroke="#7d4a20" stroke-width="1.4"/>
+    <path d="M32 39 C32 46 32 52 32 58" stroke="#7d4a20" stroke-width="1.4"/>
+    <path d="M44 38 C42 45 40 52 37 57" stroke="#7d4a20" stroke-width="1.4"/>
+  </g>
+</svg>

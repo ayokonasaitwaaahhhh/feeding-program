@@ -7,7 +7,7 @@ const auth = require('../utils/auth');
 
 const ROLES = ['admin', 'coordinator', 'teacher'];
 const GRADES = ['Kinder', '1', '2', '3', '4', '5', '6'];
-const USERNAME = /^[a-z0-9._-]{3,40}$/;
+const USERNAME = /^[a-z0-9._@+-]{3,80}$/;
 const isId = (id) => mongoose.isValidObjectId(id);
 
 async function sortedSections() {
