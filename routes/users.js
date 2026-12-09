@@ -11,9 +11,7 @@ const USERNAME = /^[a-z0-9._@+-]{3,80}$/;
 const isId = (id) => mongoose.isValidObjectId(id);
 
 async function sortedSections() {
-  return (await Section.find()).sort(
-    (a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade) || a.name.localeCompare(b.name)
-  );
+  return (await Section.find()).sort((a, b) => GRADES.indexOf(a.grade) - GRADES.indexOf(b.grade) || a.name.localeCompare(b.name));
 }
 async function form(res, { u, action, isEdit, error = '' }) {
   res.render('user-form', { title: 'Users', u, action, isEdit, error, sections: await sortedSections() });
@@ -28,9 +26,7 @@ function body(b) {
     isActive: b.isActive === 'on',
   };
 }
-// Hindi binibilang ang demo account sa "natitirang admin"
-const lastAdmin = async (id) =>
-  !(await User.countDocuments({ role: 'admin', isActive: true, isDemo: { $ne: true }, _id: { $ne: id } }));
+const lastAdmin = async (id) => !(await User.countDocuments({ role: 'admin', isActive: true, _id: { $ne: id } }));
 
 router.get('/', async (req, res) => {
   const list = await User.find().populate('sections').sort({ role: 1, name: 1 });
@@ -89,9 +85,7 @@ router.post('/:id/delete', async (req, res) => {
   const u = isId(req.params.id) ? await User.findById(req.params.id) : null;
   if (!u) return res.redirect('/users');
   if (String(u._id) === String(req.user._id)) return res.redirect('/users?e=' + encodeURIComponent(t('users.err_self')));
-  if (u.role === 'admin' && (await lastAdmin(u._id))) {
-    return res.redirect('/users?e=' + encodeURIComponent(t('users.err_last_admin')));
-  }
+  if (u.role === 'admin' && (await lastAdmin(u._id))) return res.redirect('/users?e=' + encodeURIComponent(t('users.err_last_admin')));
   await u.deleteOne();
   res.redirect('/users?ok=1');
 });

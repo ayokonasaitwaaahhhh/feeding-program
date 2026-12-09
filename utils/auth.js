@@ -1,6 +1,5 @@
 const crypto = require('crypto');
 const User = require('../models/User');
-const Beneficiary = require('../models/Beneficiary');
 
 const COOKIE = 'wn_auth';
 const MAX_AGE_MS = 12 * 60 * 60 * 1000;
@@ -54,10 +53,7 @@ function cookies(req) {
   return out;
 }
 function setCookie(req, res, userId) {
-  res.append(
-    'Set-Cookie',
-    `${COOKIE}=${makeToken(userId)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE_MS / 1000}${req.secure ? '; Secure' : ''}`
-  );
+  res.append('Set-Cookie', `${COOKIE}=${makeToken(userId)}; Path=/; HttpOnly; SameSite=Lax; Max-Age=${MAX_AGE_MS / 1000}${req.secure ? '; Secure' : ''}`);
 }
 const clearCookie = (res) => res.append('Set-Cookie', `${COOKIE}=; Path=/; HttpOnly; SameSite=Lax; Max-Age=0`);
 
@@ -73,9 +69,8 @@ async function loadUser(req, res, next) {
   }
 }
 
-// Harang sa lahat ng page maliban sa login (at demo login) at /healthz
 function gate(req, res, next) {
-  if (req.user || req.path === '/login' || req.path.startsWith('/login/') || req.path === '/healthz') return next();
+  if (req.user || req.path === '/login' || req.path === '/healthz') return next();
   if (req.method === 'GET') return res.redirect('/login?next=' + encodeURIComponent(req.originalUrl));
   res.status(401).type('text').send('Login required');
 }
@@ -90,10 +85,7 @@ const fails = new Map();
 function blocked(key) {
   const f = fails.get(key);
   if (!f) return false;
-  if (Date.now() - f.first > WINDOW_MS) {
-    fails.delete(key);
-    return false;
-  }
+  if (Date.now() - f.first > WINDOW_MS) { fails.delete(key); return false; }
   return f.n >= MAX_FAILS;
 }
 function recordFail(key) {
@@ -102,50 +94,6 @@ function recordFail(key) {
   else f.n++;
 }
 const clearFails = (key) => fails.delete(key);
-
-// ---------- Demo mode (naka-off maliban kung DEMO_MODE=on) ----------
-// Dalawa lang ang demo role. WALANG demo para sa Admin.
-const demoEnabled = () => /^(on|true|1|yes)$/i.test(process.env.DEMO_MODE || '');
-const DEMO_ROLES = {
-  coordinator: 'Demo Head Feeding Coordinator',
-  teacher: 'Demo Teacher',
-};
-
-async function demoUser(role) {
-  if (!demoEnabled() || !DEMO_ROLES[role]) return null;
-  const username = `demo-${role}`;
-  let u = await User.findOne({ username });
-  if (u && !u.isDemo) return null; // huwag galawin ang totoong account na may ganitong pangalan
-
-  if (!u) {
-    u = new User({
-      username,
-      name: DEMO_ROLES[role],
-      role,
-      isDemo: true,
-      passwordHash: hashPassword(crypto.randomBytes(24).toString('hex')), // walang nakakaalam nito
-    });
-  }
-  u.role = role; // laging tama ang role, kahit may nagbago sa database
-
-  if (role === 'teacher') {
-    // Ang section na pinakamarami ang bata, para hindi blangko ang demo
-    const top = await Beneficiary.aggregate([
-      { $match: { status: 'Active' } },
-      { $group: { _id: '$section', n: { $sum: 1 } } },
-      { $sort: { n: -1 } },
-      { $limit: 1 },
-    ]);
-    u.sections = top.length && top[0]._id ? [top[0]._id] : [];
-  } else {
-    u.sections = [];
-  }
-
-  u.isActive = true;
-  u.lastLoginAt = new Date();
-  await u.save();
-  return u;
-}
 
 // ---------- Unang Admin (isang beses lang, kapag walang user) ----------
 async function ensureAdmin() {
@@ -162,5 +110,4 @@ async function ensureAdmin() {
 module.exports = {
   checkConfig, hashPassword, verifyPassword, DUMMY, setCookie, clearCookie,
   loadUser, gate, safeNext, blocked, recordFail, clearFails, ensureAdmin,
-  demoEnabled, demoUser,
 };

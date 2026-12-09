@@ -8,7 +8,6 @@ const userSchema = new mongoose.Schema(
     role: { type: String, enum: ['admin', 'coordinator', 'teacher'], required: true },
     sections: [{ type: mongoose.Schema.Types.ObjectId, ref: 'Section' }], // para sa teacher
     isActive: { type: Boolean, default: true },
-    isDemo: { type: Boolean, default: false },
     lastLoginAt: Date,
   },
   { timestamps: true }
