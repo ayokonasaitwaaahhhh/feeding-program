@@ -42,6 +42,12 @@
       <% }) %>
       <li><a class="nav-link" href="/logout"><span class="ico">🚪</span><%= t('login.logout') %></a></li>
     </ul>
-    <% if (user) { %><div class="user-chip">👤 <%= user.name %><br><small><%= t('role.' + user.role) %></small></div><% } %>
+    <% if (user) { %><div class="user-chip">👤 <%= user.name %><br><small><%= t('role.' + user.role) %><%= user.isDemo ? ' • Demo' : '' %></small></div><% } %>
   </nav>
   <main class="flex-grow-1 p-4 content">
+    <% if (user && user.isDemo) { %>
+      <div style="position: sticky; top: 0; z-index: 50; margin-bottom: 16px; padding: 8px 14px; border-radius: 14px; background: #fff1d6; color: #8a4b00; font-size: .9rem; box-shadow: 0 4px 0 rgba(0, 0, 0, .06);">
+        🧪 <strong><%= t('demo.bar') %></strong>
+        <a href="/logout" style="margin-left: 8px;"><%= t('demo.exit') %></a>
+      </div>
+    <% } %>

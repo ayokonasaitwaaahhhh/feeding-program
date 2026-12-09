@@ -103,7 +103,7 @@
             <% list.forEach(({ item, s, status }, i) => { %>
               <% const cat = CATEGORIES[item.category]; %>
               <tr class="clickable" style="animation-delay: <%= i * 0.03 %>s" onclick="location.href='/inventory/<%= item._id %>'">
-                <td class="fs-3"><%= cat.emoji %></td>
+               <td class="fs-3"><% if (typeof itemCovers !== 'undefined' && itemCovers[String(item._id)]) { %><img class="av-img" src="/photos/<%= itemCovers[String(item._id)] %>/thumb" alt=""><% } else { %><%= cat.emoji %><% } %></td>
                 <td>
                   <strong><%= item.name %></strong>
                   <% if (item.isSample) { %><span class="sample-tag"><%= t('inv.sample_tag') %></span><% } %>

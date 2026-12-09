@@ -68,7 +68,7 @@ app.use(async (req, res, next) => {
 // ----- Login, role, at saklaw -----
 app.use(auth.loadUser);
 app.use((req, res, next) => {
-  res.locals.can = (p) => !!req.user && access.allowed(req.user.role, 'GET', p);
+  res.locals.can = (p) => !!req.user && access.allowed(req.user.role, 'GET', p, req.user.isDemo);
   next();
 });
 app.use('/', require('./routes/auth'));
@@ -85,7 +85,11 @@ app.use((req, res, next) => {
 // ----- Paglilinis ng litrato kapag may binurang record -----
 const validId = (id) => mongoose.isValidObjectId(id);
 const cleanup = (fn) => async (req, res, next) => {
-  try { await fn(req); } catch (e) { console.error('Photo cleanup:', e.message); }
+  try {
+    await fn(req);
+  } catch (e) {
+    console.error('Photo cleanup:', e.message);
+  }
   next();
 };
 app.post('/beneficiaries/:id/delete', cleanup(async (req) => {
@@ -104,9 +108,13 @@ app.get('/inventory', async (req, res, next) => {
   try {
     const rows = await Photo.find({ kind: 'item' }).sort({ createdAt: -1 }).select('item');
     const covers = {};
-    rows.forEach((r) => { if (r.item && !covers[r.item]) covers[r.item] = String(r._id); });
+    rows.forEach((r) => {
+      if (r.item && !covers[r.item]) covers[r.item] = String(r._id);
+    });
     res.locals.itemCovers = covers;
-  } catch (e) { console.error('Cover error:', e.message); }
+  } catch (e) {
+    console.error('Cover error:', e.message);
+  }
   next();
 });
 app.get('/inventory/:id', async (req, res, next) => {
@@ -114,7 +122,9 @@ app.get('/inventory/:id', async (req, res, next) => {
     if (validId(req.params.id)) {
       res.locals.itemPhotos = await Photo.find({ item: req.params.id }).sort({ takenOn: -1, createdAt: -1 });
     }
-  } catch (e) { console.error('Item photos error:', e.message); }
+  } catch (e) {
+    console.error('Item photos error:', e.message);
+  }
   next();
 });
 
@@ -126,7 +136,9 @@ app.get('/beneficiaries/:id', async (req, res, next) => {
       const locale = res.locals.lang === 'fil' ? 'fil-PH' : 'en-PH';
       res.locals.attendance = await profileStats(req.params.id, cycle, locale);
     }
-  } catch (err) { console.error('Attendance stats error:', err.message); }
+  } catch (err) {
+    console.error('Attendance stats error:', err.message);
+  }
   next();
 });
 
@@ -156,7 +168,10 @@ app.use((err, req, res, next) => {
 });
 
 async function backfillLastMeasured() {
-  const docs = await Beneficiary.find({ lastMeasuredAt: { $exists: false }, 'measurements.0': { $exists: true } }).select('measurements');
+  const docs = await Beneficiary.find({
+    lastMeasuredAt: { $exists: false },
+    'measurements.0': { $exists: true },
+  }).select('measurements');
   for (const d of docs) {
     const last = Math.max(...d.measurements.map((m) => new Date(m.date).getTime()));
     await Beneficiary.updateOne({ _id: d._id }, { $set: { lastMeasuredAt: new Date(last) } });
@@ -174,6 +189,7 @@ mongoose
     if (process.env.NODE_ENV === 'production' && process.env.STORAGE !== 'cloudinary') {
       console.warn('⚠️  Local ang storage ng litrato; nabubura ito sa karamihan ng libreng hosting.');
     }
+    if (auth.demoEnabled()) console.warn('⚠️  DEMO_MODE ay naka-on: kahit sino na may link ay makakapasok bilang demo.');
     app.listen(PORT, () => console.log(`Server running at http://localhost:${PORT}`));
   })
   .catch((err) => console.error('Startup error:', err.message));
